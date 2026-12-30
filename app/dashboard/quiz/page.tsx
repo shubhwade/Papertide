@@ -1,39 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useApi } from "@/hooks/use-api";
 import { api } from "@/lib/api";
 import { BookOpen, CheckCircle2, Trophy, Clock, ArrowRight, Star } from "lucide-react";
 
-type Quiz = {
-  id: number;
-  title: string;
-  category: string;
-  passingScore: number;
-  questionCount?: number;
-  completed?: boolean;
-  passed?: boolean;
-  lastScore?: number;
-};
-
 export default function QuizzesListPage() {
-  const [quizzes, setQuizzes] = useState<Quiz[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetchQuizzes();
-  }, []);
-
-  const fetchQuizzes = async () => {
-    try {
-      const data = await api.quiz.list();
-      setQuizzes(data);
-    } catch (err) {
-      console.error("Failed to fetch quizzes:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: quizzes = [], error, loading } = useApi("quizzes", api.quiz.list);
 
   const categoryConfig: Record<string, { color: string; bgColor: string }> = {
     BEGINNER: { color: "text-success", bgColor: "bg-success/10" },
@@ -74,6 +47,8 @@ export default function QuizzesListPage() {
           </span>
         </div>
       </div>
+
+      {error && <p role="alert" className="text-error">{error}</p>}
 
       {/* Quiz Grid */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -135,7 +110,7 @@ export default function QuizzesListPage() {
                 {/* Reward Badge */}
                 <div className="mt-4 flex items-center gap-1 text-xs text-foreground font-mono">
                   <Star className="w-3 h-3" />
-                  <span>+100 points on pass</span>
+                  <span>{quiz.passed ? "100 points earned" : "+100 points on first pass"}</span>
                 </div>
               </div>
             </Link>

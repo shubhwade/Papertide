@@ -1,32 +1,14 @@
 import { NextResponse } from "next/server";
+import { requireUserId } from "@/lib/auth";
+import { HttpError, route } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
-import jwt from "jsonwebtoken";
 
-export const dynamic = 'force-dynamic';
-
-const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key-change-in-production";
-
-export async function GET(request: Request) {
-  try {
-    const authHeader = request.headers.get("authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const token = authHeader.substring(7);
-    const decoded = jwt.verify(token, JWT_SECRET) as { userId: number };
-
-    const user = await prisma.user.findUnique({
-      where: { id: decoded.userId },
-      select: { id: true, email: true, name: true, totalPoints: true, portfolioValue: true, virtualBalance: true }
-    });
-
-    if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
-
-    return NextResponse.json(user);
-  } catch (error) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-}
+export const GET = route(async (request) => {
+  const user = await prisma.user.findUnique({
+    where: { id: requireUserId(request) },
+    select: { id: true, email: true, name: true, totalPoints: true, virtualBalance: true },
+  });
+  // A valid token for a deleted account is no longer a session.
+  if (!user) throw new HttpError(401, "Not authenticated");
+  return NextResponse.json({ ...user, virtualBalance: Number(user.virtualBalance) });
+});

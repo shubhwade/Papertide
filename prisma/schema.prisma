@@ -13,6 +13,7 @@ model User {
   passwordHash     String
   name             String?
   totalPoints      Int                 @default(0)
+  /// No longer used. Portfolio values are worked out from holdings when needed.
   portfolioValue   Decimal             @default(0) @db.Decimal(18, 2)
   virtualBalance   Decimal             @default(100000) @db.Decimal(18, 2)
   createdAt        DateTime            @default(now())
@@ -178,7 +179,7 @@ model Certificate {
   name           String
   dateIssued     DateTime  @default(now())
   qrCodeUrl      String?
-  title          String    @default("FinSim Academy Certified Beginner Investor")
+  title          String    @default("LearnVestX Certificate")
 }
 
 model CompletedLesson {

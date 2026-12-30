@@ -1,94 +1,32 @@
 import { NextResponse } from "next/server";
+import { requireUserId } from "@/lib/auth";
+import { syncChallengesQuietly } from "@/lib/challenges";
+import { HttpError, isDuplicate, parseId, route } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
-import { checkAndUpdateChallenges } from "@/lib/challenges";
-import jwt from "jsonwebtoken";
-import { cookies } from "next/headers";
 
-export async function POST(
-    request: Request,
-    { params }: { params: Promise<{ id: string }> }
-) {
-    try {
-        // Get auth token - check Authorization header first, then cookies
-        const authHeader = request.headers.get("Authorization");
-        let token = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
+const POINTS = 10;
 
-        if (!token) {
-            const cookieStore = await cookies();
-            token = cookieStore.get("accessToken")?.value || null;
-        }
+type Context = { params: Promise<{ id: string }> };
 
-        if (!token) {
-            return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-        }
+export const POST = route(async (request, { params }: Context) => {
+  const userId = requireUserId(request);
+  const lessonId = parseId((await params).id);
 
-        // Verify token
-        const decoded = jwt.verify(token, process.env.JWT_SECRET!) as { userId: number };
-        const { id } = await params;
-        const lessonId = parseInt(id);
+  if (!(await prisma.lesson.findUnique({ where: { id: lessonId }, select: { id: true } }))) {
+    throw new HttpError(404, "Lesson not found");
+  }
 
-        if (isNaN(lessonId)) {
-            return NextResponse.json({ error: "Invalid lesson ID" }, { status: 400 });
-        }
+  try {
+    await prisma.$transaction(async (tx) => {
+      // Fails if the lesson is already completed, which also cancels the points.
+      await tx.completedLesson.create({ data: { userId, lessonId } });
+      await tx.user.update({ where: { id: userId }, data: { totalPoints: { increment: POINTS } } });
+    });
+  } catch (error) {
+    if (isDuplicate(error)) return NextResponse.json({ success: true, pointsEarned: 0 });
+    throw error;
+  }
 
-        // Check if lesson exists
-        const lesson = await prisma.lesson.findUnique({
-            where: { id: lessonId }
-        });
-
-        if (!lesson) {
-            return NextResponse.json({ error: "Lesson not found" }, { status: 404 });
-        }
-
-        // Check if already completed
-        const existingCompletion = await prisma.completedLesson.findUnique({
-            where: {
-                userId_lessonId: {
-                    userId: decoded.userId,
-                    lessonId: lessonId
-                }
-            }
-        });
-
-        if (existingCompletion) {
-            return NextResponse.json({
-                message: "Lesson already completed",
-                completedAt: existingCompletion.completedAt
-            });
-        }
-
-        // Mark as complete
-        const completion = await prisma.completedLesson.create({
-            data: {
-                userId: decoded.userId,
-                lessonId: lessonId
-            }
-        });
-
-        // Award points to user (10 points per lesson)
-        await prisma.user.update({
-            where: { id: decoded.userId },
-            data: {
-                totalPoints: { increment: 10 }
-            }
-        });
-
-        // Auto-update challenge progress
-        await checkAndUpdateChallenges(decoded.userId, "KNOWLEDGE_SEEKER");
-
-        return NextResponse.json({
-            success: true,
-            message: "Lesson marked as complete",
-            completedAt: completion.completedAt,
-            pointsEarned: 10
-        });
-    } catch (error: any) {
-        console.error("Error marking lesson complete:", error);
-
-        if (error.name === "JsonWebTokenError") {
-            return NextResponse.json({ error: "Invalid token" }, { status: 401 });
-        }
-
-        return NextResponse.json({ error: "Failed to mark lesson complete" }, { status: 500 });
-    }
-}
+  await syncChallengesQuietly(userId);
+  return NextResponse.json({ success: true, pointsEarned: POINTS });
+});

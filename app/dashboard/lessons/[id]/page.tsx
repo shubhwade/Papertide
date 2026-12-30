@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useState } from "react";
+import { useParams } from "next/navigation";
 import { api } from "@/lib/api";
-import { useAuth } from "@/lib/auth-context";
+import { useApi } from "@/hooks/use-api";
+import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import {
   BookOpen, TrendingUp, Award, Clock, Youtube,
-  ArrowLeft, ArrowRight, CheckCircle2, ExternalLink, Play
+  ArrowLeft, ArrowRight, CheckCircle2, ExternalLink, Play, type LucideIcon
 } from "lucide-react";
 
 // YouTube video recommendations - verified working URLs from popular channels
@@ -54,39 +55,15 @@ const defaultVideos = [
 
 export default function LessonDetailPage() {
   const params = useParams();
-  const { user } = useAuth();
   const lessonId = parseInt(params.id as string);
-  const [lesson, setLesson] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [completed, setCompleted] = useState(false);
+  const { data, loading } = useApi(`lesson:${lessonId}`, () =>
+    Promise.all([api.lessons.get(lessonId), api.lessons.list()])
+  );
+  const [lesson, allLessons] = data ?? [null, []];
+  const [completedId, setCompletedId] = useState<number | null>(null);
   const [marking, setMarking] = useState(false);
-  const [allLessons, setAllLessons] = useState<any[]>([]);
-
-  useEffect(() => {
-    fetchLesson();
-    fetchAllLessons();
-  }, [lessonId]);
-
-  const fetchLesson = async () => {
-    try {
-      const data = await api.lessons.get(lessonId);
-      setLesson(data);
-    } catch (err) {
-      console.error("Failed to fetch lesson:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchAllLessons = async () => {
-    try {
-      const data = await api.lessons.list();
-      const order = { BEGINNER: 1, INTERMEDIATE: 2, ADVANCED: 3 };
-      setAllLessons(data.sort((a: any, b: any) => order[a.category as keyof typeof order] - order[b.category as keyof typeof order]));
-    } catch (err) {
-      console.error(err);
-    }
-  };
+  const completed = completedId === lessonId || Boolean(allLessons.find((l) => l.id === lessonId)?.completed);
+  const { error: showError, success: showSuccess } = useToast();
 
   const handleMarkComplete = async () => {
     if (marking || completed) return;
@@ -94,16 +71,11 @@ export default function LessonDetailPage() {
     setMarking(true);
 
     try {
-      const result = await api.lessons.complete(lessonId);
-      console.log("Lesson marked complete:", result);
-      setCompleted(true);
-    } catch (err: any) {
-      console.error("Mark complete error:", err);
-      if (err.message?.includes("authenticated") || err.message?.includes("Not authenticated")) {
-        alert("Please log in to mark this lesson as complete.");
-      } else {
-        alert(err.message || "Failed to mark as complete. Please try again.");
-      }
+      const { pointsEarned } = await api.lessons.complete(lessonId);
+      setCompletedId(lessonId);
+      if (pointsEarned) showSuccess("Lesson complete", `You earned ${pointsEarned} points.`);
+    } catch (err) {
+      showError("Could not mark this lesson as complete", err instanceof Error ? err.message : undefined);
     } finally {
       setMarking(false);
     }
@@ -113,11 +85,11 @@ export default function LessonDetailPage() {
     const idx = allLessons.findIndex(l => l.id === lessonId);
     return {
       prev: idx > 0 ? allLessons[idx - 1] : null,
-      next: idx < allLessons.length - 1 ? allLessons[idx + 1] : null
+      next: idx >= 0 && idx < allLessons.length - 1 ? allLessons[idx + 1] : null
     };
   };
 
-  const categoryConfig: Record<string, { icon: any; color: string; bgColor: string; duration: string }> = {
+  const categoryConfig: Record<string, { icon: LucideIcon; color: string; bgColor: string; duration: string }> = {
     BEGINNER: { icon: BookOpen, color: "text-success", bgColor: "bg-success/10", duration: "15 min" },
     INTERMEDIATE: { icon: TrendingUp, color: "text-foreground", bgColor: "bg-foreground/10", duration: "30 min" },
     ADVANCED: { icon: Award, color: "text-foreground", bgColor: "bg-foreground/10", duration: "60 min" }
@@ -136,10 +108,6 @@ export default function LessonDetailPage() {
       .replace(/\*\*(.*?)\*\*/g, '<strong class="text-foreground font-semibold">$1</strong>')
       .replace(/\*Source: (.*?)\*/g, '<p class="text-success/80 text-sm mt-3 mb-6 italic border-l-2 border-success/50 pl-4">Source: $1</p>')
       .replace(/\*(.*?)\*/g, '<em class="text-muted-foreground">$1</em>')
-      // Special characters
-      .replace(/\u2713/g, '<span class="text-foreground font-bold">check</span>')
-      .replace(/\u274C/g, '<span class="text-foreground">x</span>')
-      .replace(/\u2705/g, '<span class="text-foreground">check</span>')
       // Lists with proper indentation
       .replace(/^- (.*$)/gim, '<li class="ml-6 my-2 text-muted-foreground list-disc">$1</li>')
       .replace(/^\d+\. (.*$)/gim, '<li class="ml-6 my-2 text-muted-foreground list-decimal">$1</li>')
@@ -218,7 +186,7 @@ export default function LessonDetailPage() {
           </div>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {videos.map((video, i) => (
             <a
               key={i}
@@ -256,11 +224,9 @@ export default function LessonDetailPage() {
           {completed ? 'Completed!' : marking ? 'Marking...' : 'Mark Complete'}
         </button>
 
-        <Link href="/dashboard/quiz" className="flex-1">
-          <button className="w-full py-3 px-6 rounded font-semibold bg-card border border-border/40 text-foreground hover:bg-accent transition-all">
+        <Link href="/dashboard/quiz" className="block text-center flex-1 py-3 px-6 rounded font-semibold bg-card border border-border/40 text-foreground hover:bg-accent transition-all">
             Take Quiz
-          </button>
-        </Link>
+          </Link>
       </div>
 
       {/* Navigation */}

@@ -22,3 +22,7 @@ test("every question has exactly one right answer and no repeated options", () =
     assert.equal(new Set(options.map((option) => option.text)).size, options.length, prompt);
   }
 });
+
+test("quiz titles are unique, because seeding matches quizzes by title", () => {
+  assert.equal(new Set(ALL_QUIZZES.map((quiz) => quiz.title)).size, ALL_QUIZZES.length);
+});

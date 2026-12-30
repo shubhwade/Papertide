@@ -1,96 +1,64 @@
 "use client";
 
+import { useState, type FormEvent } from "react";
+import { Bug, Mail } from "lucide-react";
 import { MarketingShell } from "@/components/site/marketing-shell";
-import { useState } from "react";
-import Link from "next/link";
-import { Mail, MessageSquare, Send } from "lucide-react";
+
+const EMAIL = "learnvestx@gmail.com";
+const ISSUES = "https://github.com/shubhwade/learnvestx/issues";
+
+const card = "rounded-xl border border-foreground/10 bg-foreground/5 p-6";
+const field =
+  "w-full rounded-lg border border-foreground/10 bg-foreground/5 p-3 focus:border-foreground/30 focus:outline-none";
 
 export default function ContactPage() {
-    const [formData, setFormData] = useState({ name: "", email: "", message: "" });
-    const [submitted, setSubmitted] = useState(false);
+  const [subject, setSubject] = useState("");
+  const [message, setMessage] = useState("");
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        // In production, send to your backend or email service
-        console.log("Contact form submitted:", formData);
-        setSubmitted(true);
-    };
+  // The site has no mail server, so this hands the message to the visitor's own email app.
+  const openEmail = (event: FormEvent) => {
+    event.preventDefault();
+    window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+  };
 
-    return (
-        <MarketingShell>
+  return (
+    <MarketingShell>
+      <main className="mx-auto max-w-4xl px-6 py-16">
+        <h1 className="mb-4 text-4xl font-bold">Contact us</h1>
+        <p className="mb-12 text-foreground/60">Questions, ideas and problem reports are all welcome.</p>
 
-            <main className="max-w-4xl mx-auto py-16 px-6">
-                <h1 className="text-4xl font-bold mb-4">Contact Us</h1>
-                <p className="text-foreground/60 mb-12">Have questions or feedback? We'd love to hear from you.</p>
+        <div className="grid gap-12 md:grid-cols-2">
+          <div className="space-y-6">
+            <div className={card}>
+              <Mail className="mb-3 h-6 w-6 text-foreground/60" />
+              <h2 className="mb-1 font-semibold">Email</h2>
+              <a href={`mailto:${EMAIL}`} className="text-sm text-foreground/60 underline underline-offset-4">
+                {EMAIL}
+              </a>
+            </div>
+            <div className={card}>
+              <Bug className="mb-3 h-6 w-6 text-foreground/60" />
+              <h2 className="mb-1 font-semibold">Found a bug?</h2>
+              <a href={ISSUES} className="text-sm text-foreground/60 underline underline-offset-4">
+                Open an issue on GitHub
+              </a>
+            </div>
+          </div>
 
-                <div className="grid md:grid-cols-2 gap-12">
-                    {/* Contact Info */}
-                    <div className="space-y-6">
-                        <div className="p-6 rounded-xl bg-foreground/5 border border-foreground/10">
-                            <Mail className="w-6 h-6 text-foreground/60 mb-3" />
-                            <h3 className="font-semibold mb-1">Email</h3>
-                            <p className="text-foreground/60 text-sm">learnvestx@gmail.com</p>
-                        </div>
-                        <div className="p-6 rounded-xl bg-foreground/5 border border-foreground/10">
-                            <MessageSquare className="w-6 h-6 text-foreground/60 mb-3" />
-                            <h3 className="font-semibold mb-1">Social</h3>
-                            <p className="text-foreground/60 text-sm">@learnvestx on Twitter/X</p>
-                        </div>
-                    </div>
-
-                    {/* Contact Form */}
-                    <div className="p-6 rounded-xl bg-foreground/5 border border-foreground/10">
-                        {submitted ? (
-                            <div className="text-center py-8">
-                                <div className="w-12 h-12 bg-success/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                                    <Send className="w-6 h-6 text-success" />
-                                </div>
-                                <h3 className="font-semibold mb-2">Message Sent!</h3>
-                                <p className="text-foreground/60 text-sm">We'll get back to you soon.</p>
-                            </div>
-                        ) : (
-                            <form onSubmit={handleSubmit} className="space-y-4">
-                                <div>
-                                    <label className="block text-sm text-foreground/60 mb-1">Name</label>
-                                    <input
-                                        type="text"
-                                        required
-                                        value={formData.name}
-                                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                        className="w-full p-3 bg-foreground/5 border border-foreground/10 rounded-lg focus:outline-none focus:border-foreground/30"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm text-foreground/60 mb-1">Email</label>
-                                    <input
-                                        type="email"
-                                        required
-                                        value={formData.email}
-                                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                        className="w-full p-3 bg-foreground/5 border border-foreground/10 rounded-lg focus:outline-none focus:border-foreground/30"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm text-foreground/60 mb-1">Message</label>
-                                    <textarea
-                                        required
-                                        rows={4}
-                                        value={formData.message}
-                                        onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                                        className="w-full p-3 bg-foreground/5 border border-foreground/10 rounded-lg focus:outline-none focus:border-foreground/30 resize-none"
-                                    />
-                                </div>
-                                <button
-                                    type="submit"
-                                    className="w-full py-3 bg-foreground text-background font-medium rounded-lg hover:bg-foreground/90 transition-colors"
-                                >
-                                    Send Message
-                                </button>
-                            </form>
-                        )}
-                    </div>
-                </div>
-            </main>
-        </MarketingShell>
-    );
+          <form onSubmit={openEmail} className={`${card} space-y-4`}>
+            <div>
+              <label htmlFor="subject" className="mb-1 block text-sm text-foreground/60">Subject</label>
+              <input id="subject" required value={subject} onChange={(e) => setSubject(e.target.value)} className={field} />
+            </div>
+            <div>
+              <label htmlFor="message" className="mb-1 block text-sm text-foreground/60">Message</label>
+              <textarea id="message" required rows={6} value={message} onChange={(e) => setMessage(e.target.value)} className={`${field} resize-none`} />
+            </div>
+            <button type="submit" className="btn-primary w-full">Open in your email app</button>
+            <p className="text-xs text-foreground/50">Nothing is sent until you press send in your email app.</p>
+          </form>
+        </div>
+      </main>
+    </MarketingShell>
+  );
 }

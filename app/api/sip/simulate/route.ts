@@ -1,61 +1,30 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
+import { requireUserId } from "@/lib/auth";
+import { readBody, route } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
-import jwt from "jsonwebtoken";
+import { simulateSip, SIP_LIMITS } from "@/lib/sip";
 
-export const dynamic = 'force-dynamic';
+const { maxAmount, maxMonths, maxReturn } = SIP_LIMITS;
 
-const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key-change-in-production";
+const schema = z.object({
+  fundName: z.string("Fund name is required").trim().min(1, "Fund name is required").max(100, "Fund name is too long"),
+  sipAmount: z.number("Invalid amount").positive("Amount must be more than 0").max(maxAmount, "Amount is too large"),
+  durationMonths: z
+    .int("Duration must be a whole number of months")
+    .min(1, "Duration must be at least 1 month")
+    .max(maxMonths, `Duration can be at most ${maxMonths} months`),
+  expectedReturn: z
+    .number("Invalid return")
+    .min(0, "Return cannot be negative")
+    .max(maxReturn, `Return can be at most ${maxReturn}%`),
+});
 
-function calculateFV(amount: number, months: number, expectedReturn: number) {
-  const r = expectedReturn / 100;
-  return amount * (((1 + r / 12) ** months - 1) / (r / 12));
-}
+export const POST = route(async (request) => {
+  const userId = requireUserId(request);
+  const plan = await readBody(request, schema);
+  const { series, ...totals } = simulateSip(plan.sipAmount, plan.durationMonths, plan.expectedReturn);
 
-export async function POST(request: Request) {
-  try {
-    const authHeader = request.headers.get("authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const token = authHeader.substring(7);
-    const decoded = jwt.verify(token, JWT_SECRET) as { userId: number };
-
-    const { fundName, sipAmount, durationMonths, expectedReturn } = await request.json();
-
-    if (!fundName || !sipAmount || !durationMonths || !expectedReturn) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
-    }
-
-    const fv = calculateFV(sipAmount, durationMonths, expectedReturn);
-    const totalInvested = sipAmount * durationMonths;
-    const profit = fv - totalInvested;
-
-    const series = Array.from({ length: durationMonths }, (_, i) => {
-      const month = i + 1;
-      return { month, value: calculateFV(sipAmount, month, expectedReturn) };
-    });
-
-    const simulation = await prisma.sIPSimulation.create({
-      data: {
-        userId: decoded.userId,
-        fundName,
-        sipAmount,
-        durationMonths,
-        expectedReturn,
-        simulatedResult: { fv, totalInvested, profit, series }
-      }
-    });
-
-    return NextResponse.json({
-      id: simulation.id,
-      fv,
-      totalInvested,
-      profit,
-      series
-    });
-  } catch (error) {
-    console.error("SIP simulate error:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-  }
-}
+  const { id } = await prisma.sIPSimulation.create({ data: { userId, ...plan, simulatedResult: totals } });
+  return NextResponse.json({ id, ...totals, series });
+});

@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import { RespectReducedMotion } from "@/components/motion/reduced-motion";
 import { AuthProvider } from "@/lib/auth-context";
 import { PHProvider } from "./providers/PostHogProvider";
 import PostHogPageView from "./providers/PostHogPageView";
+import { siteUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 const inter = Inter({
@@ -17,8 +19,6 @@ const jetbrainsMono = JetBrains_Mono({
   variable: "--font-mono",
   display: "swap",
 });
-
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://learnvestx.vercel.app";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -73,7 +73,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <PHProvider>
           <PostHogPageView />
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider>
+            <RespectReducedMotion>{children}</RespectReducedMotion>
+          </AuthProvider>
         </PHProvider>
       </body>
     </html>

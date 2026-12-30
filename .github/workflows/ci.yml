@@ -30,12 +30,31 @@ jobs:
       - name: Run tests
         run: npm test
       - name: Check types
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
   build:
-    name: Lint and build
+    name: Lint, build and smoke test
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: learnvestx
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Values for this throwaway job only.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/learnvestx
+      JWT_SECRET: ci-access
+      JWT_REFRESH_SECRET: ci-refresh
+      NEXTAUTH_SECRET: ci-nextauth
+      NEXTAUTH_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -50,3 +69,14 @@ jobs:
         run: npm run lint
       - name: Build
         run: npm run build
+      - name: Create and seed the database
+        run: |
+          npx prisma db push
+          npm run prisma:seed
+          npm run prisma:seed
+      - name: Smoke test
+        run: |
+          npm start &
+          curl --silent --fail --output /dev/null --retry 30 --retry-delay 1 --retry-connrefused http://localhost:3000
+          npm run test:smoke
+          node examples/trade.mjs

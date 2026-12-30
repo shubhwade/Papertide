@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { HelpCircle, Search, Wallet } from "lucide-react";
 import { LogoMark } from "@/components/brand/logo";
@@ -10,12 +10,14 @@ import { useAuth } from "@/lib/auth-context";
 import { titleFor } from "./nav-config";
 import { CommandPalette } from "./CommandPalette";
 
+const noChange = () => () => {};
+const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
+
 export function Topbar() {
   const pathname = usePathname();
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
-  const [mac, setMac] = useState(true);
-  useEffect(() => setMac(/Mac|iPhone|iPad/.test(navigator.platform)), []);
+  const mac = useSyncExternalStore(noChange, isMac, () => true);
   const title = titleFor(pathname);
 
   return (

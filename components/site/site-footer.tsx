@@ -23,7 +23,6 @@ const columns = [
       { href: "/docs#getting-started", label: "Getting started" },
       { href: "/docs#glossary", label: "Glossary" },
       { href: "/docs#faq", label: "FAQ" },
-      { href: "/blog", label: "Blog" },
     ],
   },
   {
@@ -79,10 +78,14 @@ export function SiteFooter() {
 
         <div className="mt-16 flex flex-col items-start justify-between gap-4 border-t border-border py-6 text-xs text-muted-foreground sm:flex-row sm:items-center">
           <span>© {new Date().getFullYear()} LearnVestX. Built in India.</span>
-          <span className="inline-flex items-center gap-2">
-            <span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-success" />
-            All systems normal
-          </span>
+          <a
+            href="https://github.com/shubhwade/learnvestx"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="transition-colors hover:text-foreground"
+          >
+            Open source under the MIT license
+          </a>
         </div>
       </div>
 

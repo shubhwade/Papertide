@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BookOpen, Home, LayoutGrid, LineChart, LogOut, Trophy, X } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
@@ -20,8 +20,10 @@ const primary = [
 export function MobileNav() {
   const pathname = usePathname();
   const { logout } = useAuth();
-  const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [pathname]);
+  // The sheet belongs to the page it was opened on, so it closes on navigation.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
+  const setOpen = (next: boolean) => setOpenOn(next ? pathname : null);
 
   const primaryActive = primary.some((p) => isActive(pathname, p.href));
 

@@ -1,22 +1,14 @@
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
-import { api } from "@/lib/api";
+import { useApi } from "@/hooks/use-api";
+import { api, type SavedSip } from "@/lib/api";
+import { formatWholeINR } from "@/lib/format";
+import { SIP_LIMITS, simulateSip } from "@/lib/sip";
 import Link from "next/link";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { TrendingUp, History, Calculator, ArrowRight } from "lucide-react";
-
-function simulateSIP(amount: number, months: number, expected: number) {
-  const r = expected / 100;
-  const fv = amount * (((1 + r / 12) ** months - 1) / (r / 12));
-  const series = Array.from({ length: months }, (_, i) => {
-    const m = i + 1;
-    const value = amount * (((1 + r / 12) ** m - 1) / (r / 12));
-    return { month: m, value };
-  });
-  return { fv, series };
-}
 
 export default function SIPPage() {
   const { user } = useAuth();
@@ -25,50 +17,31 @@ export default function SIPPage() {
   const [expected, setExpected] = useState(12);
   const [fundName, setFundName] = useState("");
   const [saving, setSaving] = useState(false);
-  const [savedSimulations, setSavedSimulations] = useState<any[]>([]);
-  const [loadingHistory, setLoadingHistory] = useState(true);
+  const [error, setError] = useState("");
+  const { data: savedSimulations = [], reload } = useApi("sip", api.sip.list);
 
-  const { fv, series } = useMemo(() => simulateSIP(amount, months, expected), [
-    amount,
-    months,
-    expected
-  ]);
-  const invested = amount * months;
-  const profit = fv - invested;
-
-  useEffect(() => {
-    if (user) {
-      loadHistory();
-    }
-  }, [user]);
-
-  const loadHistory = async () => {
-    try {
-      const data = await api.sip.list();
-      setSavedSimulations(data);
-    } catch (err) {
-      console.error("Failed to load history:", err);
-    } finally {
-      setLoadingHistory(false);
-    }
-  };
+  const { fv, series, totalInvested: invested, profit } = useMemo(
+    () => simulateSip(amount, months, expected),
+    [amount, months, expected]
+  );
 
   const handleSave = async () => {
     if (!user || !fundName.trim()) return;
 
     setSaving(true);
+    setError("");
     try {
       await api.sip.simulate(fundName, amount, months, expected);
       setFundName("");
-      loadHistory(); // Refresh list
+      reload();
     } catch (err) {
-      console.error("Failed to save:", err);
+      setError(err instanceof Error ? err.message : "Could not save this projection.");
     } finally {
       setSaving(false);
     }
   };
 
-  const loadSimulation = (sim: any) => {
+  const loadSimulation = (sim: SavedSip) => {
     setFundName(sim.fundName);
     setAmount(sim.sipAmount);
     setMonths(sim.durationMonths);
@@ -85,11 +58,9 @@ export default function SIPPage() {
           <p className="text-muted-foreground mt-2">Plan your wealth creation journey</p>
         </div>
         {!user && (
-          <Link href="/login">
-            <button className="btn-primary px-6 py-3">
+          <Link href="/login" className="btn-primary px-6 py-3">
               Login to Save
-            </button>
-          </Link>
+            </Link>
         )}
       </div>
 
@@ -104,7 +75,7 @@ export default function SIPPage() {
 
             <div className="grid gap-6 md:grid-cols-2">
               <div>
-                <label className="block text-sm text-muted-foreground mb-2">Fund Name (Optional)</label>
+                <label className="block text-sm text-muted-foreground mb-2">Name (needed to save)</label>
                 <input
                   value={fundName}
                   onChange={(e) => setFundName(e.target.value)}
@@ -117,7 +88,7 @@ export default function SIPPage() {
                 <input
                   type="number"
                   value={amount}
-                  onChange={(e) => setAmount(Number(e.target.value))}
+                  onChange={(e) => setAmount(Math.min(SIP_LIMITS.maxAmount, Math.max(0, Number(e.target.value))))}
                   className="w-full px-4 py-3 bg-card border border-border/40 rounded-lg text-foreground font-bold font-mono focus:outline-none focus:border-border focus:ring-1 focus:ring-border transition-all"
                 />
               </div>
@@ -195,7 +166,7 @@ export default function SIPPage() {
           <div className="p-5 rounded-2xl bg-card border border-border/40 text-muted-foreground text-sm flex items-start gap-3">
             <TrendingUp className="w-5 h-5 text-foreground shrink-0 mt-0.5" />
             <p>
-              Investing <strong className="text-foreground font-mono">₹{amount.toLocaleString()}</strong> monthly for <strong className="text-foreground font-mono">{(months / 12).toFixed(0)} years</strong> at <strong className="text-foreground font-mono">{expected}%</strong> return could grow your wealth significantly due to the power of compounding.
+              Investing <strong className="text-foreground font-mono">{formatWholeINR(amount)}</strong> monthly for <strong className="text-foreground font-mono">{(months / 12).toFixed(0)} years</strong> at <strong className="text-foreground font-mono">{expected}%</strong> a year would grow to <strong className="text-foreground font-mono">{formatWholeINR(fv)}</strong>. The return is an assumption, not a promise.
             </p>
           </div>
         </div>
@@ -208,15 +179,15 @@ export default function SIPPage() {
             <div className="space-y-6">
               <div>
                 <p className="text-sm text-muted-foreground mb-1">Total Investment</p>
-                <p className="text-2xl font-bold text-foreground font-mono">₹{invested.toLocaleString()}</p>
+                <p className="text-2xl font-bold text-foreground font-mono">{formatWholeINR(invested)}</p>
               </div>
               <div>
                 <p className="text-sm text-muted-foreground mb-1">Estimated Returns</p>
-                <p className="text-2xl font-bold text-success font-mono">₹{profit.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}</p>
+                <p className="text-2xl font-bold text-success font-mono">{formatWholeINR(profit)}</p>
               </div>
               <div className="pt-4 border-t border-border/40">
                 <p className="text-sm text-muted-foreground mb-1">Maturity Value</p>
-                <p className="text-4xl font-bold text-foreground font-mono">₹{fv.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}</p>
+                <p className="text-4xl font-bold text-foreground font-mono">{formatWholeINR(fv)}</p>
               </div>
             </div>
 
@@ -229,6 +200,7 @@ export default function SIPPage() {
                 {saving ? "Saving..." : "Save Projection"}
               </button>
             )}
+            {error && <p role="alert" className="mt-3 text-sm text-error">{error}</p>}
           </div>
 
           {/* History List */}
@@ -240,11 +212,12 @@ export default function SIPPage() {
               </div>
               <div className="max-h-[300px] overflow-y-auto">
                 {savedSimulations.length > 0 ? (
-                  savedSimulations.map((sim, i) => (
-                    <div
-                      key={sim.id || i}
+                  savedSimulations.map((sim) => (
+                    <button
+                      type="button"
+                      key={sim.id}
                       onClick={() => loadSimulation(sim)}
-                      className="p-4 border-b border-border/40 hover:bg-background/40 cursor-pointer transition-colors group"
+                      className="block w-full p-4 text-left border-b border-border/40 hover:bg-background/40 transition-colors group"
                     >
                       <div className="flex items-center justify-between mb-1">
                         <p className="font-medium text-foreground">{sim.fundName}</p>
@@ -253,7 +226,7 @@ export default function SIPPage() {
                       <p className="text-xs text-muted-foreground font-mono">
                         ₹{sim.sipAmount}/m • {sim.durationMonths}m • {sim.expectedReturn}%
                       </p>
-                    </div>
+                    </button>
                   ))
                 ) : (
                   <div className="p-8 text-center text-muted-foreground/70 text-sm">

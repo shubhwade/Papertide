@@ -1,81 +1,60 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { z } from "zod";
+import { requireUserId } from "@/lib/auth";
+import { syncChallengesQuietly } from "@/lib/challenges";
+import { HttpError, readBody, route } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
-import { checkAndUpdateChallenges } from "@/lib/challenges";
-import jwt from "jsonwebtoken";
 
-export const dynamic = 'force-dynamic';
+const POINTS = 100;
 
-const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key-change-in-production";
+const schema = z.object({
+  quizId: z.int("Invalid quiz").positive("Invalid quiz"),
+  /** Question id to chosen option id. */
+  answers: z.record(z.string(), z.int(), "Invalid answers"),
+});
 
-export async function POST(request: Request) {
-  try {
-    const authHeader = request.headers.get("authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+export const POST = route(async (request) => {
+  const userId = requireUserId(request);
+  const { quizId, answers } = await readBody(request, schema);
 
-    const token = authHeader.substring(7);
-    const decoded = jwt.verify(token, JWT_SECRET) as { userId: number };
+  const quiz = await prisma.quiz.findUnique({
+    where: { id: quizId },
+    include: { questions: { orderBy: { id: "asc" }, include: { options: true } } },
+  });
+  if (!quiz) throw new HttpError(404, "Quiz not found");
 
-    const { quizId, answers } = await request.json();
+  const review = quiz.questions.map((question) => ({
+    questionId: question.id,
+    correctOptionId: question.options.find((option) => option.isCorrect)?.id ?? null,
+    explanation: question.explanation,
+  }));
+  const score = review.filter(
+    ({ questionId, correctOptionId }) => correctOptionId !== null && answers[questionId] === correctOptionId
+  ).length;
+  const passed = score >= quiz.passingScore;
 
-    const quiz = await prisma.quiz.findUnique({
-      where: { id: quizId },
-      include: {
-        questions: {
-          include: { options: true }
-        }
-      }
-    });
+  const reward = await prisma.$transaction(async (tx) => {
+    // Changing the user row makes simultaneous submissions wait for each other,
+    // so only one of them can be the first pass.
+    await tx.user.update({ where: { id: userId }, data: { totalPoints: { increment: 0 } } });
+    const firstPass = passed && (await tx.quizAttempt.count({ where: { userId, quizId, passed: true } })) === 0;
+    const attempt = await tx.quizAttempt.create({ data: { userId, quizId, score, passed } });
+    if (!firstPass) return { pointsEarned: 0 };
 
-    if (!quiz) {
-      return NextResponse.json({ error: "Quiz not found" }, { status: 404 });
-    }
-
-    let score = 0;
-    quiz.questions.forEach((q) => {
-      const correctOption = q.options.find((opt) => opt.isCorrect);
-      if (correctOption && answers[q.id] === correctOption.id) {
-        score++;
-      }
-    });
-
-    const passed = score >= quiz.passingScore;
-
-    const attempt = await prisma.quizAttempt.create({
+    await tx.user.update({ where: { id: userId }, data: { totalPoints: { increment: POINTS } } });
+    const certificate = await tx.certificate.create({
       data: {
-        userId: decoded.userId,
-        quizId,
-        score,
-        passed
-      }
+        userId,
+        quizAttemptId: attempt.id,
+        certificateId: `LVX-${randomUUID()}`,
+        name: quiz.title,
+        title: "LearnVestX Certificate",
+      },
     });
+    return { pointsEarned: POINTS, certificateId: certificate.certificateId };
+  });
 
-    if (passed) {
-      await prisma.user.update({
-        where: { id: decoded.userId },
-        data: { totalPoints: { increment: 100 } }
-      });
-
-      const cert = await prisma.certificate.create({
-        data: {
-          userId: decoded.userId,
-          quizAttemptId: attempt.id,
-          certificateId: `FIN-${Date.now()}`,
-          name: quiz.title,
-          title: "FinSim Academy Certified Beginner Investor"
-        }
-      });
-
-      // Auto-update Quiz Master challenge
-      await checkAndUpdateChallenges(decoded.userId, "QUIZ_MASTER");
-
-      return NextResponse.json({ score, passed: true, certificateId: cert.certificateId });
-    }
-
-    return NextResponse.json({ score, passed: false });
-  } catch (error) {
-    console.error("Quiz submit error:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-  }
-}
+  if (passed) await syncChallengesQuietly(userId);
+  return NextResponse.json({ score, passed, review, ...reward });
+});

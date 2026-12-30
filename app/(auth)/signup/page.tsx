@@ -4,13 +4,14 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, ArrowRight, Check, Eye, EyeOff, Loader2, Lock, Mail, User } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
 import { AuthShell, Divider, Field, SocialButtons } from "@/components/auth/auth-shell";
 import { cn } from "@/lib/utils";
 
 function strength(pw: string) {
   let s = 0;
-  if (pw.length >= 6) s++;
-  if (pw.length >= 10) s++;
+  if (pw.length >= 8) s++;
+  if (pw.length >= 12) s++;
   if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) s++;
   if (/\d/.test(pw) || /[^A-Za-z0-9]/.test(pw)) s++;
   return s;
@@ -18,6 +19,7 @@ function strength(pw: string) {
 const labels = ["Too short", "Weak", "Okay", "Good", "Strong"];
 
 export default function SignupPage() {
+  const { signup } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,26 +33,18 @@ export default function SignupPage() {
     setError("");
     const cleanEmail = email.trim().toLowerCase();
 
-    if (password.length < 6) return setError("Password must be at least 6 characters.");
+    if (password.length < 8) return setError("Password must be at least 8 characters.");
     if (!cleanEmail.endsWith("@gmail.com"))
       return setError("Please use a @gmail.com address — or continue with Google above.");
 
     setLoading(true);
     try {
-      const res = await fetch("/api/auth/signup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim(), email: cleanEmail, password }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const msg = data.error === "User already exists" ? "An account with this email already exists. Try signing in." : data.error;
-        throw new Error(msg || "Could not create your account. Please try again.");
-      }
-      localStorage.setItem("accessToken", data.accessToken);
-      window.location.href = "/dashboard";
+      await signup(cleanEmail, password, name.trim());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create your account. Please try again.");
+      const message = err instanceof Error ? err.message : "Could not create your account. Please try again.";
+      setError(
+        message === "User already exists" ? "An account with this email already exists. Try signing in." : message
+      );
       setLoading(false);
     }
   };
@@ -100,11 +94,11 @@ export default function SignupPage() {
             label="Password"
             icon={Lock}
             type={show ? "text" : "password"}
-            placeholder="At least 6 characters"
+            placeholder="At least 8 characters"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            minLength={6}
+            minLength={8}
             autoComplete="new-password"
             right={
               <button

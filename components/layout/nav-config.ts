@@ -35,7 +35,7 @@ export const navGroups: { title: string; items: NavItem[] }[] = [
       { href: "/dashboard/stocks", label: "Trade stocks", icon: LineChart, hint: "Buy and sell with virtual money" },
       { href: "/dashboard/portfolio", label: "Portfolio", icon: Briefcase, hint: "Holdings, P&L and history" },
       { href: "/dashboard/sip", label: "SIP simulator", icon: Calculator, hint: "See how monthly investing grows" },
-      { href: "/dashboard/funds", label: "Compare funds", icon: PieChart, hint: "Compare mutual fund categories" },
+      { href: "/dashboard/funds", label: "Compare funds", icon: PieChart, hint: "Compare SIP plans side by side" },
     ],
   },
   {
@@ -51,7 +51,7 @@ export const navGroups: { title: string; items: NavItem[] }[] = [
     items: [
       { href: "/dashboard/challenges", label: "Challenges", icon: Trophy, hint: "Missions that earn points" },
       { href: "/dashboard/leaderboard", label: "Leaderboard", icon: Medal, hint: "See how you rank" },
-      { href: "/dashboard/certificates", label: "Certificates", icon: Award, hint: "Proof of what you mastered" },
+      { href: "/dashboard/certificates", label: "Certificates", icon: Award, hint: "Your certificates and outside courses" },
     ],
   },
 ];

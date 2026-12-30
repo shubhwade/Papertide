@@ -28,20 +28,23 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
   }, [open, onOpenChange]);
 
   useEffect(() => {
-    if (open) {
-      setQ("");
-      setIdx(0);
-      setTimeout(() => inputRef.current?.focus(), 30);
-    }
+    if (!open) return;
+    const timer = setTimeout(() => inputRef.current?.focus(), 30);
+    return () => clearTimeout(timer);
   }, [open]);
+
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    setQ("");
+    setIdx(0);
+  }
 
   const results = useMemo(() => {
     const s = q.trim().toLowerCase();
     if (!s) return commands;
     return commands.filter((c) => (c.label + " " + c.hint).toLowerCase().includes(s));
   }, [q]);
-
-  useEffect(() => setIdx(0), [q]);
 
   const go = (href: string) => {
     onOpenChange(false);
@@ -73,7 +76,10 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
               <input
                 ref={inputRef}
                 value={q}
-                onChange={(e) => setQ(e.target.value)}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  setIdx(0);
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "ArrowDown") {
                     e.preventDefault();

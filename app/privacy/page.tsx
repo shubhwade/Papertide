@@ -7,7 +7,7 @@ export default function PrivacyPage() {
 
             <main className="max-w-4xl mx-auto py-16 px-6">
                 <h1 className="text-4xl font-bold mb-8">Privacy Policy</h1>
-                <p className="text-foreground/50 mb-8">Last updated: December 2024</p>
+                <p className="text-foreground/50 mb-8">Last updated: December 2026</p>
 
                 <div className="space-y-8 text-foreground/70">
                     <section>
@@ -15,6 +15,8 @@ export default function PrivacyPage() {
                         <p className="leading-relaxed">
                             We collect information you provide directly, including your email address, name,
                             and any data you enter while using our platform such as simulated trades and quiz responses.
+                            Your name and scores can appear on the public leaderboard, and your name and quiz appear on
+                            a certificate for anyone who has its link.
                         </p>
                     </section>
 
@@ -29,16 +31,16 @@ export default function PrivacyPage() {
                     <section>
                         <h2 className="text-xl font-semibold text-foreground mb-3">3. Data Security</h2>
                         <p className="leading-relaxed">
-                            We implement industry-standard security measures to protect your personal data.
-                            Passwords are encrypted and we use secure HTTPS connections.
+                                                        Passwords are stored only as hashes, never as text, and the site uses HTTPS.
                         </p>
                     </section>
 
                     <section>
                         <h2 className="text-xl font-semibold text-foreground mb-3">4. Third-Party Services</h2>
                         <p className="leading-relaxed">
-                            We may use third-party analytics and advertising services. These services have
-                            their own privacy policies governing the use of your information.
+                            We may use PostHog to understand how the site is used. When you ask the AI Copilot a question,
+                            the conversation and your virtual portfolio are sent to Google Gemini to write the answer. Your
+                            name and email address are not. These services have their own privacy policies.
                         </p>
                     </section>
 

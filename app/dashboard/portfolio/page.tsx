@@ -1,30 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
+import { useApi } from "@/hooks/use-api";
+import { useQuotes } from "@/hooks/use-quotes";
 import { api } from "@/lib/api";
+import { formatINR } from "@/lib/format";
+import { valueHolding } from "@/lib/portfolio";
 import Link from "next/link";
 import { TrendingUp, TrendingDown, PieChart, Search } from "lucide-react";
 
 export default function PortfolioPage() {
   const { user } = useAuth();
-  const [holdings, setHoldings] = useState<any[]>([]);
-  const [transactions, setTransactions] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data } = useApi("portfolio", () => Promise.all([api.stocks.holdings(), api.stocks.transactions(100)]));
+  useQuotes(); // Re-renders every second so the values below follow the simulated prices.
+  const [rawHoldings, transactions] = data ?? [[], []];
+  const holdings = rawHoldings.map((holding) => valueHolding(holding));
 
-  useEffect(() => {
-    if (user) {
-      Promise.all([api.stocks.holdings(), api.stocks.transactions(20)])
-        .then(([h, t]) => {
-          setHoldings(h);
-          setTransactions(t);
-        })
-        .catch(console.error)
-        .finally(() => setLoading(false));
-    }
-  }, [user]);
-
-  if (!user) {
+  if (!user || !data) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="w-8 h-8 border-2 border-border/40 border-t-white rounded-full animate-spin" />
@@ -59,21 +51,16 @@ export default function PortfolioPage() {
                 </tr>
               </thead>
               <tbody>
-                {holdings.map((h) => {
-                  const avgPrice = Number(h.avgPrice);
-                  const currentPrice = avgPrice; // Same as avg for now
-                  const value = currentPrice * h.quantity;
-                  const pnl = (currentPrice - avgPrice) * h.quantity;
-                  const pct = avgPrice > 0 ? ((currentPrice - avgPrice) / avgPrice) * 100 : 0;
+                {holdings.map(({ symbol, quantity, avgPrice, currentPrice, value, pnl, pnlPercent: pct }) => {
                   return (
-                    <tr key={h.stockSymbol} className="border-t border-border/40 hover:bg-background/40 transition-colors">
-                      <td className="px-6 py-4 font-semibold text-foreground">{h.stockSymbol}</td>
-                      <td className="px-6 py-4 text-right text-muted-foreground font-mono">{h.quantity}</td>
-                      <td className="px-6 py-4 text-right text-muted-foreground font-mono">₹{avgPrice.toFixed(2)}</td>
-                      <td className="px-6 py-4 text-right text-foreground font-mono">₹{currentPrice.toFixed(2)}</td>
-                      <td className="px-6 py-4 text-right font-medium text-foreground font-mono">₹{value.toFixed(2)}</td>
+                    <tr key={symbol} className="border-t border-border/40 hover:bg-background/40 transition-colors">
+                      <td className="px-6 py-4 font-semibold text-foreground">{symbol}</td>
+                      <td className="px-6 py-4 text-right text-muted-foreground font-mono">{quantity}</td>
+                      <td className="px-6 py-4 text-right text-muted-foreground font-mono">{formatINR(avgPrice)}</td>
+                      <td className="px-6 py-4 text-right text-foreground font-mono">{formatINR(currentPrice)}</td>
+                      <td className="px-6 py-4 text-right font-medium text-foreground font-mono">{formatINR(value)}</td>
                       <td className={`px-6 py-4 text-right font-semibold font-mono ${pnl >= 0 ? 'text-success' : 'text-error'}`}>
-                        {pnl >= 0 ? '+' : ''}₹{pnl.toFixed(2)} ({pct.toFixed(2)}%)
+                        {pnl >= 0 ? '+' : ''}{formatINR(pnl)} ({pct.toFixed(2)}%)
                       </td>
                     </tr>
                   );
@@ -86,11 +73,9 @@ export default function PortfolioPage() {
             <PieChart className="w-12 h-12 mx-auto text-muted-foreground/20 mb-4" />
             <h3 className="text-lg font-semibold font-display mb-2 text-foreground">No positions yet</h3>
             <p className="text-muted-foreground mb-6">Buy your first stock to see your holdings here</p>
-            <Link href="/dashboard/stocks/search">
-              <button className="px-6 py-3 bg-foreground text-background font-semibold rounded hover:brightness-110 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-foreground/50 transition-all">
+            <Link href="/dashboard/stocks/search" className="inline-block px-6 py-3 bg-foreground text-background font-semibold rounded hover:brightness-110 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-foreground/50 transition-all">
                 Browse Stocks to Buy Your First
-              </button>
-            </Link>
+              </Link>
           </div>
         )}
       </div>
@@ -123,7 +108,7 @@ export default function PortfolioPage() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="font-medium text-foreground font-mono">₹{(Number(tx.price) * tx.quantity).toFixed(2)}</p>
+                  <p className="font-medium text-foreground font-mono">{formatINR(tx.price * tx.quantity)}</p>
                   <p className="text-sm text-muted-foreground font-mono">{new Date(tx.timestamp).toLocaleDateString()}</p>
                 </div>
               </div>

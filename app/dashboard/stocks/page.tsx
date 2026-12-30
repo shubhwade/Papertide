@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api";
-import { getAllStockPrices, getStockInfo, formatCurrency } from "@/lib/stocks";
+import { valuePortfolio } from "@/lib/portfolio";
+import { useApi } from "@/hooks/use-api";
+import { useQuotes } from "@/hooks/use-quotes";
 import Link from "next/link";
 import {
   TrendingUp,
@@ -12,72 +13,15 @@ import {
   Wallet,
   PieChart,
   ArrowRight,
-  RefreshCw,
 } from "lucide-react";
-import { AnimatedNumber } from "@/components/ui/animated-number";
-import { BrokerComparisonBanner } from "@/components/monetization/AffiliateBanner";
-
-type Holding = {
-  stockSymbol: string;
-  quantity: number;
-  avgPrice: string | number;
-};
-
-type Transaction = {
-  id: number;
-  stockSymbol: string;
-  type: "BUY" | "SELL";
-  quantity: number;
-  price: string | number;
-  timestamp: string;
-};
-
-type StockPrice = {
-  symbol: string;
-  price: number;
-  change: number;
-  changePercent: number;
-};
 
 export default function StockSimulatorPage() {
   const { user } = useAuth();
-  const [holdings, setHoldings] = useState<Holding[]>([]);
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [stockPrices, setStockPrices] = useState<StockPrice[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [lastUpdate, setLastUpdate] = useState<Date>(new Date());
-
-  // Fetch stock prices (runs every second)
-  const updatePrices = useCallback(() => {
-    const prices = getAllStockPrices();
-    setStockPrices(prices);
-    setLastUpdate(new Date());
-  }, []);
-
-  useEffect(() => {
-    // Initial fetch
-    updatePrices();
-
-    // Set up interval for real-time updates
-    const interval = setInterval(updatePrices, 1000);
-
-    // Cleanup
-    return () => clearInterval(interval);
-  }, [updatePrices]);
-
-  useEffect(() => {
-    if (user) {
-      Promise.all([api.stocks.holdings(), api.stocks.transactions(10)])
-        .then(([h, t]) => {
-          setHoldings(h);
-          setTransactions(t);
-        })
-        .catch(console.error)
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
-  }, [user]);
+  const quotes = useQuotes();
+  const { data, loading } = useApi("stocks", () =>
+    Promise.all([api.stocks.holdings(), api.stocks.transactions(5)])
+  );
+  const [holdings, transactions] = data ?? [[], []];
 
   if (!user) {
     return (
@@ -87,15 +31,8 @@ export default function StockSimulatorPage() {
     );
   }
 
-  // Value holdings at the live simulated price (fall back to cost basis).
-  const portfolioValue = holdings.reduce((sum, h) => {
-    const live = stockPrices.find((p) => p.symbol === h.stockSymbol)?.price;
-    return sum + (live ?? Number(h.avgPrice)) * h.quantity;
-  }, 0);
-  const virtualBalance = Number(user.virtualBalance ?? 100000);
-  const totalValue = portfolioValue + virtualBalance;
-  const pnl = totalValue - 100000;
-  const pnlPercent = (pnl / 100000) * 100;
+  const portfolio = valuePortfolio(user.virtualBalance, holdings);
+  const { currentValue: portfolioValue, availableCash: virtualBalance, totalValue, pnl, pnlPercent } = portfolio;
 
   return (
     <div className="space-y-8 font-sans">
@@ -103,14 +40,12 @@ export default function StockSimulatorPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-4xl font-bold font-display tracking-tight">Stock Simulator</h1>
-          <p className="text-muted-foreground mt-2">Live market quotes · virtual trading</p>
+          <p className="text-muted-foreground mt-2">Simulated prices · virtual money</p>
         </div>
-        <Link href="/dashboard/stocks/search">
-          <button className="px-6 py-3 bg-foreground text-background font-semibold rounded hover:brightness-110 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-foreground/50 transition-all flex items-center gap-2">
+        <Link href="/dashboard/stocks/search" className="px-6 py-3 bg-foreground text-background font-semibold rounded hover:brightness-110 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-foreground/50 transition-all inline-flex items-center gap-2">
             <Search className="w-4 h-4" />
             Search & Trade
-          </button>
-        </Link>
+          </Link>
       </div>
 
       {/* Stats */}
@@ -134,7 +69,7 @@ export default function StockSimulatorPage() {
             <span className="text-sm text-muted-foreground">Available Cash</span>
             <Wallet className="w-5 h-5 text-foreground" />
           </div>
-          <p className="text-2xl font-bold text-foreground font-mono">₹{virtualBalance.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-foreground font-mono">₹{virtualBalance.toLocaleString("en-IN")}</p>
           <p className="text-sm text-muted-foreground mt-2">Ready to invest</p>
         </div>
 
@@ -153,10 +88,9 @@ export default function StockSimulatorPage() {
       <div>
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <h2 className="text-xl font-semibold font-display tracking-tight">Live Market</h2>
+            <h2 className="text-xl font-semibold font-display tracking-tight">Market</h2>
             <span className="flex items-center gap-1 text-xs text-success bg-success/20 px-2 py-1 rounded-full font-mono">
-              <RefreshCw className="w-3 h-3 animate-spin" />
-              Live
+              Simulated
             </span>
           </div>
           <Link href="/dashboard/stocks/search" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 font-medium">
@@ -164,9 +98,8 @@ export default function StockSimulatorPage() {
           </Link>
         </div>
         <div className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-          {stockPrices.slice(0, 10).map((stock) => {
+          {quotes.slice(0, 10).map((stock) => {
             const isUp = stock.changePercent >= 0;
-            const stockInfo = getStockInfo(stock.symbol);
 
             return (
               <Link key={stock.symbol} href={`/dashboard/stocks/search?symbol=${stock.symbol}`}>
@@ -179,9 +112,9 @@ export default function StockSimulatorPage() {
                       <TrendingDown className="w-4 h-4 text-error" />
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground mb-2 truncate font-sans">{stockInfo?.name}</p>
+                  <p className="text-xs text-muted-foreground mb-2 truncate font-sans">{stock.name}</p>
                   <div className="flex items-center justify-between">
-                    <p className="font-medium text-foreground text-sm font-mono">₹{stock.price.toLocaleString()}</p>
+                    <p className="font-medium text-foreground text-sm font-mono">₹{stock.price.toLocaleString("en-IN")}</p>
                     <span className={`text-xs font-medium font-mono ${isUp ? 'text-success' : 'text-error'}`}>
                       {isUp ? '+' : ''}{stock.changePercent.toFixed(2)}%
                     </span>
@@ -201,7 +134,6 @@ export default function StockSimulatorPage() {
               <h2 className="text-xl font-semibold font-display tracking-tight">Your Holdings</h2>
               <p className="text-sm text-muted-foreground mt-1 font-mono">{holdings.length} stocks in portfolio</p>
             </div>
-            <span className="px-3 py-1 rounded-full bg-success/20 text-success text-xs font-mono">Live</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -211,25 +143,25 @@ export default function StockSimulatorPage() {
                   <th className="px-6 py-4 font-medium text-right">Qty</th>
                   <th className="px-6 py-4 font-medium text-right">Avg Price</th>
                   <th className="px-6 py-4 font-medium text-right">Value</th>
+                  <th className="px-6 py-4 font-medium text-right">P&amp;L</th>
                   <th className="px-6 py-4 font-medium text-right">Action</th>
                 </tr>
               </thead>
               <tbody>
-                {holdings.map((h) => {
-                  const avgPrice = Number(h.avgPrice);
-                  const value = avgPrice * h.quantity;
+                {portfolio.holdings.map(({ symbol, quantity, avgPrice, value, pnlPercent }) => {
                   return (
-                    <tr key={h.stockSymbol} className="border-b border-border/40 hover:bg-background/40 transition-colors">
-                      <td className="px-6 py-4 font-semibold text-foreground">{h.stockSymbol}</td>
-                      <td className="px-6 py-4 text-right text-muted-foreground font-mono">{h.quantity}</td>
+                    <tr key={symbol} className="border-b border-border/40 hover:bg-background/40 transition-colors">
+                      <td className="px-6 py-4 font-semibold text-foreground">{symbol}</td>
+                      <td className="px-6 py-4 text-right text-muted-foreground font-mono">{quantity}</td>
                       <td className="px-6 py-4 text-right text-muted-foreground font-mono">₹{avgPrice.toFixed(2)}</td>
-                      <td className="px-6 py-4 text-right font-medium text-foreground font-mono">₹{value.toLocaleString()}</td>
+                      <td className="px-6 py-4 text-right font-medium text-foreground font-mono">₹{value.toLocaleString("en-IN")}</td>
+                      <td className={`px-6 py-4 text-right font-mono ${pnlPercent >= 0 ? "text-success" : "text-error"}`}>
+                        {pnlPercent >= 0 ? "+" : ""}{pnlPercent.toFixed(2)}%
+                      </td>
                       <td className="px-6 py-4 text-right">
-                        <Link href={`/dashboard/stocks/search?symbol=${h.stockSymbol}`}>
-                          <button className="px-3 py-1 text-xs bg-foreground text-background font-semibold rounded hover:brightness-110 active:scale-[0.97] transition-all">
+                        <Link href={`/dashboard/stocks/search?symbol=${symbol}`} className="inline-block px-3 py-1 text-xs bg-foreground text-background font-semibold rounded hover:brightness-110 active:scale-[0.97] transition-all">
                             Trade
-                          </button>
-                        </Link>
+                          </Link>
                       </td>
                     </tr>
                   );
@@ -242,12 +174,10 @@ export default function StockSimulatorPage() {
         <div className="p-12 rounded-2xl border border-border/40 bg-card text-center">
           <TrendingUp className="w-12 h-12 mx-auto text-muted-foreground/30 mb-4" />
           <h3 className="text-lg font-semibold font-display mb-2">You haven't bought any stocks yet</h3>
-          <p className="text-muted-foreground mb-6">You have <span className="font-mono">₹{virtualBalance.toLocaleString()}</span> in virtual cash ready to invest</p>
-          <Link href="/dashboard/stocks/search">
-            <button className="px-6 py-3 bg-foreground text-background font-semibold rounded hover:brightness-110 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-foreground/50 transition-all">
+          <p className="text-muted-foreground mb-6">You have <span className="font-mono">₹{virtualBalance.toLocaleString("en-IN")}</span> in virtual cash ready to invest</p>
+          <Link href="/dashboard/stocks/search" className="inline-block px-6 py-3 bg-foreground text-background font-semibold rounded hover:brightness-110 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-foreground/50 transition-all">
               Browse Stocks & Place First Order
-            </button>
-          </Link>
+            </Link>
         </div>
       )}
 
@@ -256,10 +186,10 @@ export default function StockSimulatorPage() {
         <div className="rounded-2xl border border-border/40 bg-card overflow-hidden">
           <div className="p-6 border-b border-border/40">
             <h2 className="text-xl font-semibold font-display tracking-tight">Recent Transactions</h2>
-            <p className="text-sm text-muted-foreground mt-1 font-mono">{transactions.length} trades</p>
+            <p className="text-sm text-muted-foreground mt-1 font-mono">Your latest trades</p>
           </div>
           <div className="divide-y divide-border/40">
-            {transactions.slice(0, 5).map((tx) => (
+            {transactions.map((tx) => (
               <div key={tx.id} className="px-6 py-4 flex items-center justify-between hover:bg-background/40 transition-colors">
                 <div className="flex items-center gap-4">
                   <div className={`w-10 h-10 rounded-full flex items-center justify-center ${tx.type === 'BUY' ? 'bg-success/20' : 'bg-error/20'
@@ -279,7 +209,7 @@ export default function StockSimulatorPage() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="font-medium text-foreground font-mono">₹{(Number(tx.price) * tx.quantity).toLocaleString()}</p>
+                  <p className="font-medium text-foreground font-mono">₹{(tx.price * tx.quantity).toLocaleString("en-IN")}</p>
                   <p className="text-sm text-muted-foreground font-mono">{new Date(tx.timestamp).toLocaleDateString()}</p>
                 </div>
               </div>
@@ -287,8 +217,6 @@ export default function StockSimulatorPage() {
           </div>
         </div>
       )}
-      {/* Affiliate Banner - Monetization */}
-      <BrokerComparisonBanner />
     </div>
   );
 }

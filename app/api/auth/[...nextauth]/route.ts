@@ -4,11 +4,12 @@ import GoogleProvider from "next-auth/providers/google";
 import GithubProvider from "next-auth/providers/github";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
+import { randomBytes } from "node:crypto";
+import { requireSecret, signAccessToken } from "@/lib/auth";
+import { STARTING_BALANCE } from "@/lib/portfolio";
+import { findUserByEmail } from "@/lib/users";
 
-const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key-change-in-production";
-
-const authOptions: NextAuthOptions = {
+const authOptions = (): NextAuthOptions => ({
   providers: [
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID || "",
@@ -19,27 +20,23 @@ const authOptions: NextAuthOptions = {
       clientSecret: process.env.GITHUB_CLIENT_SECRET || "",
     }),
   ],
-  secret: process.env.NEXTAUTH_SECRET || "nextauth-secret-key",
+  secret: requireSecret("NEXTAUTH_SECRET"),
   callbacks: {
     async signIn({ user }) {
       if (!user.email) return false;
 
       try {
-        const existingUser = await prisma.user.findUnique({
-          where: { email: user.email },
-        });
+        const existingUser = await findUserByEmail(user.email);
 
         if (!existingUser) {
-          const dummyPassword = Math.random().toString(36) + Math.random().toString(36);
-          const passwordHash = await bcrypt.hash(dummyPassword, 10);
-          
+          // These accounts have no password, so store the hash of one nobody knows.
+          const passwordHash = await bcrypt.hash(randomBytes(32).toString("hex"), 10);
           await prisma.user.create({
             data: {
-              email: user.email,
+              email: user.email.toLowerCase(),
               name: user.name || null,
               passwordHash,
-              virtualBalance: 100000,
-              totalPoints: 0,
+              virtualBalance: STARTING_BALANCE,
             },
           });
         }
@@ -52,12 +49,9 @@ const authOptions: NextAuthOptions = {
     async jwt({ token, user }) {
       if (user && user.email) {
         try {
-          const dbUser = await prisma.user.findUnique({
-            where: { email: user.email },
-          });
+          const dbUser = await findUserByEmail(user.email);
           if (dbUser) {
-            const appToken = jwt.sign({ userId: dbUser.id }, JWT_SECRET, { expiresIn: "30d" });
-            token.accessToken = appToken;
+            token.accessToken = signAccessToken(dbUser.id);
             token.userId = dbUser.id;
           }
         } catch (error) {
@@ -78,8 +72,11 @@ const authOptions: NextAuthOptions = {
     signIn: "/login",
     error: "/login",
   },
-};
+});
 
-const handler = NextAuth(authOptions);
+type Context = { params: Promise<{ nextauth: string[] }> };
+
+// The options are read per request, so a build does not need the secrets.
+const handler = (request: Request, context: Context) => NextAuth(authOptions())(request, context);
 
 export { handler as GET, handler as POST };

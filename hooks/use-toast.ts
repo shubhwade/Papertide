@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 export type ToastVariant = "default" | "success" | "error" | "info";
 
@@ -15,6 +15,8 @@ export type Toast = {
 
 type Listener = () => void;
 
+// The server renders no toasts. This must be one stable array.
+const NO_TOASTS: Toast[] = [];
 let toasts: Toast[] = [];
 const listeners = new Set<Listener>();
 
@@ -61,13 +63,9 @@ function push(input: ToastInput) {
  * threading context through props.
  */
 export function useToast() {
-  const store = useSyncExternalStore(subscribe, getSnapshot, () => [] as Toast[]);
-  // Ensure SSR/hydration safety: render nothing on the server.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-
+  const store = useSyncExternalStore(subscribe, getSnapshot, () => NO_TOASTS);
   return {
-    toasts: mounted ? store : [],
+    toasts: store,
     toast: push,
     dismiss,
     success: (title: string, description?: string, opts?: Partial<Toast>) =>

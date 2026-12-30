@@ -1,7 +1,8 @@
-import { addUser, db, post, resetDb } from "./support/fake-db";
+import { addUser, db, get, post, resetDb } from "./support/fake-db";
 import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { POST as completeLesson } from "@/app/api/lessons/[id]/complete/route";
+import { GET as getQuiz } from "@/app/api/quiz/route";
 import { POST as submitQuiz } from "@/app/api/quiz/submit/route";
 
 beforeEach(resetDb);
@@ -14,44 +15,68 @@ const addQuiz = () =>
       passingScore: 2,
       questions: [1, 2, 3].map((id) => ({
         id,
+        prompt: `Question ${id}`,
+        explanation: `Because ${id}`,
         options: [
-          { id: id * 10, isCorrect: true },
-          { id: id * 10 + 1, isCorrect: false },
+          { id: id * 10, text: "Right", isCorrect: true },
+          { id: id * 10 + 1, text: "Wrong", isCorrect: false },
         ],
       })),
     },
   });
 
-test("reaching the passing score earns 100 points and a certificate", async () => {
+const pass = { 1: 10, 2: 20, 3: 31 };
+
+test("the answers are not sent with the questions", async () => {
+  const quiz = await addQuiz();
+  const text = await (await getQuiz(get(`/api/quiz?id=${quiz.id}`))).text();
+  assert.match(text, /Question 1/);
+  assert.doesNotMatch(text, /isCorrect|Because/);
+});
+
+test("reaching the passing score earns 100 points, a certificate and a review", async () => {
   const user = await addUser();
   const quiz = await addQuiz();
-
-  const res = await submitQuiz(post({ quizId: quiz.id, answers: { 1: 10, 2: 20, 3: 31 } }, user.id));
-  const body = await res.json();
+  const body = await (await submitQuiz(post({ quizId: quiz.id, answers: pass }, user.id))).json();
 
   assert.equal(body.score, 2);
   assert.equal(body.passed, true);
+  assert.equal(body.pointsEarned, 100);
+  assert.deepEqual(body.review[2], { questionId: 3, correctOptionId: 30, explanation: "Because 3" });
   assert.equal(db.user.rows[0].totalPoints, 100);
   assert.equal(db.certificate.rows[0].certificateId, body.certificateId);
-  assert.equal(db.certificate.rows[0].userId, user.id);
 });
 
-test("a failed quiz is recorded but earns nothing", async () => {
+test("passing again earns no more points or certificates", async () => {
   const user = await addUser();
   const quiz = await addQuiz();
+  await submitQuiz(post({ quizId: quiz.id, answers: pass }, user.id));
+  const again = await (await submitQuiz(post({ quizId: quiz.id, answers: pass }, user.id))).json();
 
-  const res = await submitQuiz(post({ quizId: quiz.id, answers: { 1: 10, 2: 21 } }, user.id));
-
-  assert.deepEqual(await res.json(), { score: 1, passed: false });
-  assert.equal(db.quizAttempt.rows.length, 1);
-  assert.equal(db.user.rows[0].totalPoints, 0);
-  assert.equal(db.certificate.rows.length, 0);
+  assert.equal(again.passed, true);
+  assert.equal(again.pointsEarned, 0);
+  assert.equal(db.quizAttempt.rows.length, 2);
+  assert.equal(db.certificate.rows.length, 1);
+  assert.equal(db.user.rows[0].totalPoints, 100);
 });
 
-test("quizzes need a signed-in user and an existing quiz", async () => {
+test("a failed quiz earns nothing, and a later pass still counts as the first", async () => {
   const user = await addUser();
-  assert.equal((await submitQuiz(post({ quizId: 1, answers: {} }))).status, 401);
+  const quiz = await addQuiz();
+  const failed = await (await submitQuiz(post({ quizId: quiz.id, answers: { 1: 10 } }, user.id))).json();
+  assert.equal(failed.passed, false);
+  assert.equal(db.user.rows[0].totalPoints, 0);
+
+  await submitQuiz(post({ quizId: quiz.id, answers: pass }, user.id));
+  assert.equal(db.user.rows[0].totalPoints, 100);
+});
+
+test("quizzes need a signed-in user, an existing quiz and valid answers", async () => {
+  const user = await addUser();
+  const quiz = await addQuiz();
+  assert.equal((await submitQuiz(post({ quizId: quiz.id, answers: {} }))).status, 401);
   assert.equal((await submitQuiz(post({ quizId: 99, answers: {} }, user.id))).status, 404);
+  assert.equal((await submitQuiz(post({ quizId: quiz.id }, user.id))).status, 400);
 });
 
 test("completing a lesson twice pays its 10 points once", async () => {
@@ -60,8 +85,7 @@ test("completing a lesson twice pays its 10 points once", async () => {
   const complete = (id: string) => completeLesson(post({}, user.id), { params: Promise.resolve({ id }) });
 
   assert.equal((await (await complete(String(lesson.id))).json()).pointsEarned, 10);
-  assert.equal((await complete(String(lesson.id))).status, 200);
-  assert.equal(db.completedLesson.rows.length, 1);
+  assert.equal((await (await complete(String(lesson.id))).json()).pointsEarned, 0);
   assert.equal(db.user.rows[0].totalPoints, 10);
 
   assert.equal((await complete("99")).status, 404);

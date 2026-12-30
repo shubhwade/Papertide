@@ -1,79 +1,37 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
+import { useApi } from "@/hooks/use-api";
+import { useQuotes } from "@/hooks/use-quotes";
 import { api } from "@/lib/api";
+import { formatINR } from "@/lib/format";
 import Link from "next/link";
 import { Search, TrendingUp, TrendingDown, ArrowLeft, Wallet } from "lucide-react";
 
-type Stock = {
-  symbol: string;
-  name: string;
-  sector: string;
-  price: number;
-};
-
-type Quote = {
-  symbol: string;
-  name: string;
-  sector: string;
-  price: string;
-  change: string;
-  changePercent: string;
-};
-
 export default function StockSearchTradePage() {
+  // useSearchParams needs a Suspense boundary.
+  return (
+    <Suspense>
+      <TradePanel />
+    </Suspense>
+  );
+}
+
+function TradePanel() {
   const { user, refreshUser } = useAuth();
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const [stocks, setStocks] = useState<Stock[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
-  const [quote, setQuote] = useState<Quote | null>(null);
+  const symbolParam = useSearchParams().get("symbol")?.toUpperCase() ?? null;
+  const stocks = useQuotes();
+  const [searchQuery, setSearchQuery] = useState(symbolParam ?? "");
+  const [selectedSymbol, setSelectedSymbol] = useState(symbolParam);
   const [qty, setQty] = useState(1);
-  const [loading, setLoading] = useState(false);
   const [trading, setTrading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-
-  // Load all stocks on mount
-  useEffect(() => {
-    fetch("/api/stocks/quote?list=true")
-      .then(res => res.json())
-      .then(data => setStocks(data.stocks || []))
-      .catch(console.error);
-  }, []);
-
-  // Auto-select stock from URL parameter
-  useEffect(() => {
-    const symbolParam = searchParams.get('symbol');
-    if (symbolParam && stocks.length > 0) {
-      setSelectedSymbol(symbolParam);
-      setSearchQuery(symbolParam); // Also update search to show the stock
-    }
-  }, [searchParams, stocks]);
-
-  // Fetch quote when stock selected
-  useEffect(() => {
-    if (selectedSymbol) {
-      fetchQuote(selectedSymbol);
-    }
-  }, [selectedSymbol]);
-
-  const fetchQuote = async (symbol: string) => {
-    setLoading(true);
-    setError("");
-    try {
-      const data = await api.stocks.quote(symbol);
-      setQuote(data);
-    } catch (err: any) {
-      setError(err.message || "Failed to fetch quote");
-      setQuote(null);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: holdings, reload: reloadHoldings } = useApi("holdings", api.stocks.holdings);
+  const quote = stocks.find((stock) => stock.symbol === selectedSymbol);
+  const owned = holdings?.find((holding) => holding.stockSymbol === selectedSymbol)?.quantity ?? 0;
 
   const handleTrade = async (type: "BUY" | "SELL") => {
     if (!quote || !user) return;
@@ -83,13 +41,15 @@ export default function StockSearchTradePage() {
     setSuccess("");
 
     try {
-      await api.stocks.trade(selectedSymbol!, type, qty, parseFloat(quote.price));
-      setSuccess(`Successfully ${type === "BUY" ? "bought" : "sold"} ${qty} shares of ${selectedSymbol} at ₹${quote.price}`);
-      refreshUser();
+      const order = await api.stocks.trade(quote.symbol, type, qty);
+      setSuccess(
+        `${type === "BUY" ? "Bought" : "Sold"} ${order.quantity} ${order.quantity === 1 ? "share" : "shares"} of ${order.symbol} at ${formatINR(order.price)}`
+      );
       setQty(1);
-      setTimeout(() => setSuccess(""), 5000);
-    } catch (err: any) {
-      setError(err.message || "Trade failed");
+      reloadHoldings();
+      await refreshUser();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Trade failed");
     } finally {
       setTrading(false);
     }
@@ -100,18 +60,16 @@ export default function StockSearchTradePage() {
     s.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const price = quote ? parseFloat(quote.price) : 0;
-  const total = qty * price;
-  const canBuy = user && total <= Number(user.virtualBalance);
+  const total = qty * (quote?.price ?? 0);
+  const canBuy = user !== null && total <= user.virtualBalance;
+  const canSell = owned >= qty;
 
   if (!user) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
           <p className="text-muted-foreground mb-4">Please log in to trade stocks</p>
-          <Link href="/login">
-            <button className="btn-primary px-6 py-3">Login</button>
-          </Link>
+          <Link href="/login" className="btn-primary px-6 py-3">Login</Link>
         </div>
       </div>
     );
@@ -133,18 +91,18 @@ export default function StockSearchTradePage() {
         <div className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border/40 bg-card">
           <Wallet className="w-4 h-4 text-success" />
           <span className="text-sm text-muted-foreground">Balance:</span>
-          <span className="font-bold text-foreground font-mono">₹{Number(user.virtualBalance).toLocaleString()}</span>
+          <span className="font-bold text-foreground font-mono">{formatINR(user.virtualBalance)}</span>
         </div>
       </div>
 
       {/* Alerts */}
       {error && (
-        <div className="p-4 rounded-lg bg-error/10 border border-error/20 text-error font-mono text-sm">
+        <div role="alert" className="p-4 rounded-lg bg-error/10 border border-error/20 text-error font-mono text-sm">
           {error}
         </div>
       )}
       {success && (
-        <div className="p-4 rounded-lg bg-success/10 border border-success/20 text-success font-mono text-sm">
+        <div role="status" className="p-4 rounded-lg bg-success/10 border border-success/20 text-success font-mono text-sm">
           {success}
         </div>
       )}
@@ -157,6 +115,7 @@ export default function StockSearchTradePage() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
               <input
                 type="text"
+                aria-label="Search stocks"
                 placeholder="Search stocks... (RELIANCE, TCS, INFY)"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -168,7 +127,11 @@ export default function StockSearchTradePage() {
             {filteredStocks.map((stock) => (
               <button
                 key={stock.symbol}
-                onClick={() => setSelectedSymbol(stock.symbol)}
+                onClick={() => {
+                  setSelectedSymbol(stock.symbol);
+                  setError("");
+                  setSuccess("");
+                }}
                 className={`w-full px-4 py-3 flex items-center justify-between border-b border-border/40 transition-colors ${selectedSymbol === stock.symbol ? 'bg-primary/10' : 'hover:bg-background/40'
                   }`}
               >
@@ -177,12 +140,12 @@ export default function StockSearchTradePage() {
                   <p className="text-sm text-muted-foreground font-sans">{stock.name}</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-medium text-foreground font-mono">₹{stock.price.toLocaleString()}</p>
+                  <p className="font-medium text-foreground font-mono">{formatINR(stock.price)}</p>
                   <p className="text-xs text-muted-foreground font-mono">{stock.sector}</p>
                 </div>
               </button>
             ))}
-            {filteredStocks.length === 0 && (
+            {stocks.length > 0 && filteredStocks.length === 0 && (
               <div className="p-8 text-center text-muted-foreground font-mono">
                 No stocks found matching "{searchQuery}"
               </div>
@@ -192,7 +155,7 @@ export default function StockSearchTradePage() {
 
         {/* Trade Panel */}
         <div className="rounded-2xl border border-border/40 bg-card overflow-hidden h-fit">
-          {selectedSymbol && quote ? (
+          {quote ? (
             <>
               {/* Quote Header */}
               <div className="p-6 border-b border-border/40 bg-background/20">
@@ -202,15 +165,15 @@ export default function StockSearchTradePage() {
                     <p className="text-sm text-muted-foreground">{quote.name}</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-2xl font-bold text-foreground font-mono">₹{parseFloat(quote.price).toLocaleString()}</p>
-                    <p className={`text-sm flex items-center gap-1 justify-end font-mono ${parseFloat(quote.changePercent) >= 0 ? 'text-success' : 'text-error'
+                    <p className="text-2xl font-bold text-foreground font-mono">{formatINR(quote.price)}</p>
+                    <p className={`text-sm flex items-center gap-1 justify-end font-mono ${quote.changePercent >= 0 ? 'text-success' : 'text-error'
                       }`}>
-                      {parseFloat(quote.changePercent) >= 0 ? (
+                      {quote.changePercent >= 0 ? (
                         <TrendingUp className="w-4 h-4" />
                       ) : (
                         <TrendingDown className="w-4 h-4" />
                       )}
-                      {parseFloat(quote.changePercent) >= 0 ? '+' : ''}{quote.changePercent}%
+                      {quote.changePercent >= 0 ? '+' : ''}{quote.changePercent.toFixed(2)}% today
                     </p>
                   </div>
                 </div>
@@ -220,23 +183,26 @@ export default function StockSearchTradePage() {
               {/* Trade Form */}
               <div className="p-6 space-y-4">
                 <div>
-                  <label className="block text-sm text-muted-foreground mb-2">Quantity</label>
+                  <label htmlFor="quantity" className="block text-sm text-muted-foreground mb-2">Quantity</label>
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setQty(Math.max(1, qty - 1))}
+                      aria-label="One share fewer"
                       className="w-10 h-10 flex items-center justify-center rounded border border-border/40 hover:bg-accent text-foreground text-lg"
                     >
                       -
                     </button>
                     <input
+                      id="quantity"
                       type="number"
                       min={1}
                       value={qty}
-                      onChange={(e) => setQty(Math.max(1, Number(e.target.value)))}
+                      onChange={(e) => setQty(Math.min(1_000_000, Math.max(1, Math.floor(Number(e.target.value)) || 1)))}
                       className="flex-1 px-4 py-2 bg-background border border-border/40 rounded text-center text-foreground text-lg font-bold font-mono focus:outline-none focus:border-border focus:ring-1 focus:ring-border"
                     />
                     <button
                       onClick={() => setQty(qty + 1)}
+                      aria-label="One share more"
                       className="w-10 h-10 flex items-center justify-center rounded border border-border/40 hover:bg-accent text-foreground text-lg"
                     >
                       +
@@ -244,11 +210,15 @@ export default function StockSearchTradePage() {
                   </div>
                 </div>
 
+                <p className="text-sm text-muted-foreground">
+                  You own {owned} {owned === 1 ? "share" : "shares"}. Orders fill at the price when they arrive.
+                </p>
+
                 {/* Total */}
                 <div className="p-4 rounded bg-background border border-border/40">
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground">Total Value</span>
-                    <span className="text-xl font-bold text-foreground font-mono">₹{total.toLocaleString()}</span>
+                    <span className="text-xl font-bold text-foreground font-mono">{formatINR(total)}</span>
                   </div>
                 </div>
 
@@ -268,8 +238,8 @@ export default function StockSearchTradePage() {
                   </button>
                   <button
                     onClick={() => handleTrade("SELL")}
-                    disabled={trading}
-                    className="py-3 bg-background text-foreground font-semibold rounded hover:bg-accent active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-foreground/50 transition-all border border-border"
+                    disabled={!canSell || trading}
+                    className="py-3 bg-background text-foreground font-semibold rounded hover:bg-accent active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-foreground/50 transition-all border border-border disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {trading ? "Placing Order..." : `Sell ${qty} ${qty === 1 ? 'Share' : 'Shares'}`}
                   </button>

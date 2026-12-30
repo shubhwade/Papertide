@@ -1,13 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { sipFutureValue, SIP_LIMITS } from "@/lib/sip";
 import { LineChart, Line, ResponsiveContainer, XAxis, Tooltip } from "recharts";
 
 type Fund = { id: string; name: string; amount: number; months: number; expected: number };
 
-function simulate(amount: number, months: number, expected: number) {
-  const r = expected / 100;
-  return amount * (((1 + r / 12) ** months - 1) / (r / 12));
+function clamp(input: string, max: number, whole = false) {
+  const value = Math.min(max, Math.max(0, Number(input) || 0));
+  return whole ? Math.floor(value) : value;
 }
 
 export default function FundComparisonPage() {
@@ -17,12 +18,13 @@ export default function FundComparisonPage() {
   ]);
 
   const chartData = useMemo(() => {
-    const maxMonths = Math.max(...funds.map((f) => f.months));
+    const maxMonths = Math.max(1, ...funds.map((f) => f.months));
     return Array.from({ length: maxMonths }, (_, idx) => {
       const month = idx + 1;
       const point: Record<string, number> = { month };
       funds.forEach((f) => {
-        point[f.id] = simulate(f.amount, month, f.expected);
+        if (month > f.months) return;
+        point[f.id] = Math.round(sipFutureValue(f.amount, month, f.expected));
       });
       return point;
     });
@@ -32,8 +34,8 @@ export default function FundComparisonPage() {
     <div className="space-y-6 font-sans">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-4xl font-bold text-foreground font-display tracking-tight">Fund Comparison</h1>
-          <p className="text-sm text-muted-foreground mt-2">Compare multiple funds side-by-side</p>
+          <h1 className="text-4xl font-bold text-foreground font-display tracking-tight">Compare funds</h1>
+          <p className="text-sm text-muted-foreground mt-2">See how different SIP plans would grow, using returns you choose</p>
         </div>
       </div>
 
@@ -67,7 +69,7 @@ export default function FundComparisonPage() {
                   value={fund.amount}
                   onChange={(e) =>
                     setFunds((prev) =>
-                      prev.map((f) => (f.id === fund.id ? { ...f, amount: Number(e.target.value) } : f))
+                      prev.map((f) => (f.id === fund.id ? { ...f, amount: clamp(e.target.value, SIP_LIMITS.maxAmount) } : f))
                     )
                   }
                   placeholder="SIP amount"
@@ -81,7 +83,7 @@ export default function FundComparisonPage() {
                   value={fund.months}
                   onChange={(e) =>
                     setFunds((prev) =>
-                      prev.map((f) => (f.id === fund.id ? { ...f, months: Number(e.target.value) } : f))
+                      prev.map((f) => (f.id === fund.id ? { ...f, months: clamp(e.target.value, SIP_LIMITS.maxMonths, true) } : f))
                     )
                   }
                   placeholder="Months"
@@ -95,7 +97,7 @@ export default function FundComparisonPage() {
                   value={fund.expected}
                   onChange={(e) =>
                     setFunds((prev) =>
-                      prev.map((f) => (f.id === fund.id ? { ...f, expected: Number(e.target.value) } : f))
+                      prev.map((f) => (f.id === fund.id ? { ...f, expected: clamp(e.target.value, SIP_LIMITS.maxReturn) } : f))
                     )
                   }
                   placeholder="Return %"
