@@ -4,9 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
 import { AuthShell, Divider, Field, SocialButtons } from "@/components/auth/auth-shell";
 
 export default function LoginPage() {
+  const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -18,15 +20,7 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), password }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Could not sign you in. Please try again.");
-      localStorage.setItem("accessToken", data.accessToken);
-      window.location.href = "/dashboard";
+      await login(email.trim(), password);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not sign you in. Please try again.");
       setLoading(false);

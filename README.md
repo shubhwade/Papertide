@@ -5,7 +5,15 @@
 <h1 align="center">LearnVestX</h1>
 <p align="center"><b>Learn the market. Risk nothing.</b><br/>A free financial-literacy platform: short lessons, quizzes and a stock-trading simulator with ₹1,00,000 of virtual money.</p>
 
----
+<p align="center">
+  <a href="https://github.com/shubhwade/learnvestx/actions/workflows/ci.yml"><img src="https://github.com/shubhwade/learnvestx/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-111111" alt="MIT license" /></a>
+  <a href="https://learnvestx.vercel.app"><img src="https://img.shields.io/badge/website-learnvestx.vercel.app-111111" alt="Website" /></a>
+</p>
+
+<p align="center">
+  <img src="docs/images/dashboard.png" alt="The dashboard: a virtual portfolio worth about ₹1,00,000, lessons done, challenges won and points earned" width="900" />
+</p>
 
 ## What you can do
 
@@ -25,42 +33,16 @@
 
 ## Quick start (developers)
 
-**Requirements:** Node.js 18+ and a PostgreSQL database (local, [Neon](https://neon.tech), Supabase…).
+**Requirements:** Node.js 22 or newer and a PostgreSQL database (local, [Neon](https://neon.tech), Supabase or similar).
 
 ```bash
 git clone https://github.com/shubhwade/learnvestx.git
 cd learnvestx
-npm install --legacy-peer-deps
+npm ci
+cp .env.example .env
 ```
 
-Create a `.env` file in the project root:
-
-```env
-# Required
-DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/learnvestx"
-JWT_SECRET="any-long-random-string"
-JWT_REFRESH_SECRET="another-long-random-string"
-NEXTAUTH_SECRET="a-third-random-string"
-NEXTAUTH_URL="http://localhost:3000"
-
-# Optional — sign in with Google / GitHub
-GOOGLE_CLIENT_ID=""
-GOOGLE_CLIENT_SECRET=""
-GITHUB_CLIENT_ID=""
-GITHUB_CLIENT_SECRET=""
-
-# Optional — AI Copilot (Google Gemini)
-GOOGLE_GENERATIVE_AI_API_KEY=""
-
-# Optional — product analytics
-NEXT_PUBLIC_POSTHOG_KEY=""
-NEXT_PUBLIC_POSTHOG_HOST="https://us.i.posthog.com"
-
-# Optional — canonical URL used for social previews
-NEXT_PUBLIC_SITE_URL="https://your-domain.com"
-```
-
-Set up the database and start the app:
+Fill in the "Required" part of `.env`; the comments there say how. Then create the tables, add the lessons and start the app:
 
 ```bash
 npx prisma generate
@@ -69,7 +51,17 @@ npm run prisma:seed
 npm run dev
 ```
 
-Open <http://localhost:3000>. Seeding creates 30 lessons, the quizzes and 6 challenges.
+Open <http://localhost:3000>. Seeding creates 30 lessons, 5 quizzes and 6 challenges, and is safe to run again.
+
+Everything under "Optional" in `.env` can stay empty. Without a Gemini key the AI Copilot gives a few built-in answers and says so; without Google or GitHub keys, sign in with an email address and password.
+
+## API
+
+The pages use a JSON API that you can call too. [examples/](examples) has a script that signs up, buys a stock and prints the portfolio:
+
+```bash
+node examples/trade.mjs
+```
 
 ## Scripts
 
@@ -79,6 +71,9 @@ Open <http://localhost:3000>. Seeding creates 30 lessons, the quizzes and 6 chal
 | `npm run build` | Production build |
 | `npm start` | Run the production build |
 | `npm run lint` | Lint |
+| `npm run typecheck` | Check types |
+| `npm test` | Run the tests (no database needed) |
+| `npm run test:smoke` | Check a running copy and its real database from end to end |
 | `npm run prisma:seed` | (Re)seed lessons, quizzes and challenges |
 
 ## Project structure
@@ -99,14 +94,26 @@ components/
   layout/                  Sidebar, Topbar, MobileNav, CommandPalette, nav config
   auth/                    Auth page shell
   charts/live-line.tsx     Lightweight animated SVG line chart
-lib/                       Auth context, API client, prisma, stock data
+hooks/                     Data fetching, live quotes, reduced motion
+lib/                       Simulated market, portfolio and SIP maths, auth, API client
+proxy.ts                   Sends signed-out visitors from /dashboard to /login
 prisma/                    Schema and seed data (lessons, quizzes)
+examples/                  Using the API from a script
+tests/                     Tests against an in-memory database, plus an end-to-end smoke test
 docs/DESIGN.md             Design system: colours, type, motion rules
 ```
 
+## How the market works
+
+Prices are simulated. Each one is a function of the stock and the time (`lib/market.ts`), so your browser and the server always agree on it without calling a paid data feed. The server decides the price of every order; a price sent by the browser is ignored.
+
 ## Tech
 
-Next.js 14 (App Router) · TypeScript · Tailwind CSS · Framer Motion · Lenis · Prisma + PostgreSQL · NextAuth · Recharts · Vercel AI SDK
+Next.js 16 (App Router) · TypeScript · Tailwind CSS · Framer Motion · Lenis · Prisma + PostgreSQL · NextAuth · Recharts · Vercel AI SDK
+
+## Contributing
+
+Bug reports, lessons and code are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and see [CHANGELOG.md](CHANGELOG.md) for what has changed. Please report security problems privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## Disclaimer
 
@@ -114,4 +121,4 @@ LearnVestX is an educational simulator. All money is virtual and nothing on the 
 
 ## License
 
-MIT
+[MIT](LICENSE)

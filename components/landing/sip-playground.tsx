@@ -5,17 +5,10 @@ import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { AnimatedNumber } from "@/components/ui/animated-number";
+import { sipFutureValue } from "@/lib/sip";
 import { Reveal } from "@/components/motion/primitives";
 
 const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
-
-/** Future value of a monthly SIP (payments at the start of each month). */
-export function sipFutureValue(monthly: number, annualRatePct: number, years: number) {
-  const i = annualRatePct / 100 / 12;
-  const n = years * 12;
-  if (i === 0) return monthly * n;
-  return monthly * ((Math.pow(1 + i, n) - 1) / i) * (1 + i);
-}
 
 function Slider({
   label,
@@ -70,10 +63,10 @@ export function SipPlayground() {
 
   const { invested, value, bars } = useMemo(() => {
     const invested = monthly * years * 12;
-    const value = sipFutureValue(monthly, rate, years);
+    const value = sipFutureValue(monthly, years * 12, rate);
     const bars = Array.from({ length: years }, (_, k) => ({
       inv: monthly * (k + 1) * 12,
-      val: sipFutureValue(monthly, rate, k + 1),
+      val: sipFutureValue(monthly, (k + 1) * 12, rate),
     }));
     return { invested, value, bars };
   }, [monthly, years, rate]);

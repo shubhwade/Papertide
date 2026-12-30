@@ -6,12 +6,12 @@ import {
   useInView,
   useMotionTemplate,
   useMotionValue,
-  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
   type MotionValue,
 } from "framer-motion";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -34,13 +34,12 @@ export function Reveal({
   once?: boolean;
   as?: "div" | "section" | "li" | "span";
 }) {
-  const reduce = useReducedMotion();
   const Comp = motion[as];
   return (
     <Comp
       className={className}
-      initial={reduce ? { opacity: 0 } : { opacity: 0, y, filter: "blur(8px)" }}
-      whileInView={reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: "blur(0px)" }}
+      initial={{ opacity: 0, y, filter: "blur(8px)" }}
+      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
       viewport={{ once, margin: "-80px" }}
       transition={{ duration: 0.9, delay, ease: EASE }}
     >
@@ -85,8 +84,8 @@ export function SplitText({
           <motion.span
             className={cn("inline-block will-change-transform", wordClassName)}
             variants={{
-              hidden: reduce ? { opacity: 0 } : { y: "110%", rotate: 4 },
-              show: reduce ? { opacity: 1 } : { y: "0%", rotate: 0 },
+              hidden: { y: "110%", rotate: 4 },
+              show: { y: "0%", rotate: 0 },
             }}
             transition={{ duration: 1, ease: EASE }}
           >
@@ -193,11 +192,7 @@ export function CountUp({
 
   useEffect(() => {
     if (!inView) return;
-    if (reduce) {
-      setVal(to);
-      return;
-    }
-    const c = animate(0, to, { duration, ease: EASE, onUpdate: setVal });
+    const c = animate(0, to, { duration: reduce ? 0 : duration, ease: EASE, onUpdate: setVal });
     return () => c.stop();
   }, [inView, to, duration, reduce]);
 

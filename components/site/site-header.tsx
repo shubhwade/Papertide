@@ -23,7 +23,10 @@ export function SiteHeader() {
   const { scrollY } = useScroll();
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [open, setOpen] = useState(false);
+  // The menu belongs to the page it was opened on, so it closes on navigation.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
+  const setOpen = (next: boolean) => setOpenOn(next ? pathname : null);
 
   useMotionValueEvent(scrollY, "change", (y) => {
     const prev = scrollY.getPrevious() ?? 0;
@@ -31,7 +34,6 @@ export function SiteHeader() {
     setHidden(y > 240 && y > prev && !open);
   });
 
-  useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
     return () => {
@@ -89,7 +91,7 @@ export function SiteHeader() {
               </>
             )}
             <button
-              onClick={() => setOpen((o) => !o)}
+              onClick={() => setOpen(!open)}
               className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card md:hidden"
               aria-label={open ? "Close menu" : "Open menu"}
               aria-expanded={open}

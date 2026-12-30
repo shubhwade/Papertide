@@ -1,73 +1,46 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
-import { devErrorResponse, logError } from "@/lib/error";
+import { z } from "zod";
+import { sessionCookie, signAccessToken } from "@/lib/auth";
+import { HttpError, isDuplicate, readBody, route } from "@/lib/http";
+import { STARTING_BALANCE } from "@/lib/portfolio";
+import { prisma } from "@/lib/prisma";
+import { clientIp, enforceRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
+import { findUserByEmail } from "@/lib/users";
 
-export const dynamic = 'force-dynamic';
+const schema = z.object({
+  email: z
+    .string("Email and password required")
+    .trim()
+    .toLowerCase()
+    .pipe(z.email("Enter a valid email address"))
+    .refine((email) => email.endsWith("@gmail.com"), "Only @gmail.com addresses are allowed"),
+  password: z
+    .string("Email and password required")
+    .min(8, "Password must be at least 8 characters")
+    // bcrypt ignores everything after 72 bytes.
+    .refine((password) => Buffer.byteLength(password) <= 72, "Password is too long"),
+  name: z.string().trim().max(80, "Name is too long").optional(),
+});
 
-const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key-change-in-production";
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || "your-refresh-secret-change-in-production";
+export const POST = route(async (request) => {
+  enforceRateLimit(`signup:${clientIp(request)}`, RATE_LIMITS.auth);
+  const { email, password, name } = await readBody(request, schema);
 
-export async function POST(request: Request) {
-  try {
-    const body = await request.json();
-    const email = body?.email;
-    const password = body?.password;
-    const name = body?.name;
+  if (await findUserByEmail(email)) throw new HttpError(400, "User already exists");
 
-    if (!email || !password) {
-      return NextResponse.json({ error: "Email and password required" }, { status: 400 });
-    }
-
-    if (!email.toLowerCase().endsWith("@gmail.com")) {
-      return NextResponse.json({ error: "Only @gmail.com addresses are allowed" }, { status: 400 });
-    }
-
-    // Check if user already exists
-    const existing = await prisma.user.findUnique({ where: { email } });
-    if (existing) {
-      return NextResponse.json({ error: "User already exists" }, { status: 400 });
-    }
-
-    // Create user with hashed password
-    const passwordHash = await bcrypt.hash(password, 10);
-    const user = await prisma.user.create({
-      data: {
-        email,
-        passwordHash,
-        name: name || null,
-        virtualBalance: 100000,
-        totalPoints: 0
-      }
+  const passwordHash = await bcrypt.hash(password, 10);
+  const user = await prisma.user
+    .create({ data: { email, passwordHash, name: name || null, virtualBalance: STARTING_BALANCE } })
+    .catch((error) => {
+      if (isDuplicate(error)) throw new HttpError(400, "User already exists");
+      throw error;
     });
 
-    // Generate tokens so user is automatically logged in
-    const accessToken = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: "30d" });
-    const refreshToken = jwt.sign({ userId: user.id }, JWT_REFRESH_SECRET, { expiresIn: "90d" });
-
-    const response = NextResponse.json(
-      {
-        userId: user.id,
-        email: user.email,
-        name: user.name,
-        accessToken,
-        message: "Account created successfully!"
-      },
-      { status: 201 }
-    );
-
-    // Set refresh token in httpOnly cookie
-    response.cookies.set("refreshToken", refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 90 * 24 * 60 * 60
-    });
-
-    return response;
-  } catch (error) {
-    logError("Signup", error);
-    return NextResponse.json(devErrorResponse("Internal server error", error), { status: 500 });
-  }
-}
+  const response = NextResponse.json(
+    { userId: user.id, email: user.email, name: user.name, accessToken: signAccessToken(user.id) },
+    { status: 201 }
+  );
+  response.cookies.set(sessionCookie(user.id));
+  return response;
+});

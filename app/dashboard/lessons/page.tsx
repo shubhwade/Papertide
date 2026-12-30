@@ -1,45 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useApi } from "@/hooks/use-api";
 import { api } from "@/lib/api";
 import Link from "next/link";
-import { BookOpen, TrendingUp, Award, Clock, CheckCircle2 } from "lucide-react";
-
-type Lesson = {
-  id: number;
-  title: string;
-  category: "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
-  content: string;
-  completed?: boolean;
-};
+import { BookOpen, TrendingUp, Award, Clock, CheckCircle2, type LucideIcon } from "lucide-react";
 
 export default function LessonsPage() {
-  const [lessons, setLessons] = useState<Lesson[]>([]);
-  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<string>("");
-
-  useEffect(() => {
-    fetchLessons();
-  }, [filter]);
-
-  const fetchLessons = async () => {
-    try {
-      const data = await api.lessons.list(filter || undefined);
-      // Sort: Beginner first, then Intermediate, then Advanced
-      const sortedData = [...data].sort((a: Lesson, b: Lesson) => {
-        const order = { BEGINNER: 1, INTERMEDIATE: 2, ADVANCED: 3 };
-        return order[a.category] - order[b.category];
-      });
-      setLessons(sortedData);
-    } catch (err) {
-      console.error("Failed to fetch lessons:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: lessons = [], error, loading } = useApi("lessons", () => api.lessons.list());
 
   const categoryConfig: Record<string, {
-    icon: any;
+    icon: LucideIcon;
     color: string;
     bgColor: string;
     duration: string;
@@ -97,7 +69,7 @@ export default function LessonsPage() {
         </div>
 
         {/* Filter Buttons */}
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setFilter("")}
             className={`px-4 py-2 rounded text-sm font-semibold transition-all active:scale-[0.97] ${filter === "" ? "bg-foreground text-background" : "bg-card border border-border/40 text-muted-foreground hover:text-foreground hover:bg-accent"
@@ -177,8 +149,10 @@ export default function LessonsPage() {
         );
       })}
 
+      {error && <p role="alert" className="text-error">{error}</p>}
+
       {/* Empty State */}
-      {lessons.length === 0 && (
+      {lessons.length === 0 && !error && (
         <div className="text-center py-20 rounded-2xl bg-card border border-border/40">
           <BookOpen className="w-16 h-16 mx-auto text-muted-foreground/20 mb-4" />
           <h3 className="text-xl font-semibold font-display text-muted-foreground mb-2">{filter ? 'No lessons match this filter' : 'No lessons available yet'}</h3>

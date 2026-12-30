@@ -1,32 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
+import { useApi } from "@/hooks/use-api";
 import { api } from "@/lib/api";
+import { formatINR } from "@/lib/format";
 import Link from "next/link";
 import { User, Mail, Wallet, Trophy, Award, LogOut } from "lucide-react";
 
 export default function ProfilePage() {
   const { user, logout } = useAuth();
-  const router = useRouter();
-  const [certificates, setCertificates] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (user) {
-      api.certificates
-        .list()
-        .then(setCertificates)
-        .catch(console.error)
-        .finally(() => setLoading(false));
-    }
-  }, [user]);
-
-  const handleLogout = () => {
-    logout();
-    router.push("/");
-  };
+  const { data: certificates = [], loading } = useApi("certificates", api.certificates);
 
   if (!user) {
     return (
@@ -44,7 +27,7 @@ export default function ProfilePage() {
           <h1 className="mt-2 text-4xl font-bold font-display tracking-tight text-foreground">Profile</h1>
         </div>
         <button
-          onClick={handleLogout}
+          onClick={logout}
           className="btn-secondary px-4 py-2 flex items-center gap-2 text-muted-foreground hover:text-foreground"
         >
           <LogOut className="w-4 h-4" />
@@ -82,15 +65,15 @@ export default function ProfilePage() {
               <div>
                 <p className="text-sm text-muted-foreground">Total Points</p>
                 <p className="font-semibold text-foreground font-mono">{user.totalPoints.toLocaleString()}</p>
-                <p className="text-xs text-muted-foreground/80 mt-1">Accumulated by completing interactive lessons, finishing module challenges, and achieving passing scores in assessments.</p>
+                <p className="text-xs text-muted-foreground/80 mt-1">From lessons, quizzes and challenges.</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
               <Wallet className="w-5 h-5 text-success shrink-0 mt-0.5" />
               <div>
                 <p className="text-sm text-muted-foreground">Virtual Balance</p>
-                <p className="font-semibold text-foreground font-mono">₹{Number(user.virtualBalance).toLocaleString()}</p>
-                <p className="text-xs text-muted-foreground/80 mt-1">Simulated practice capital for training in risk management. This capital is virtual and cannot be withdrawn.</p>
+                <p className="font-semibold text-foreground font-mono">{formatINR(user.virtualBalance)}</p>
+                <p className="text-xs text-muted-foreground/80 mt-1">Practice money. It isn't real and can't be withdrawn.</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
@@ -98,7 +81,7 @@ export default function ProfilePage() {
               <div>
                 <p className="text-sm text-muted-foreground">Certificates</p>
                 <p className="font-semibold text-foreground font-mono">{loading ? '...' : certificates.length}</p>
-                <p className="text-xs text-muted-foreground/80 mt-1">Official credentials unlocked upon completing individual modules and passing the corresponding quizzes.</p>
+                <p className="text-xs text-muted-foreground/80 mt-1">One for each quiz you pass.</p>
               </div>
             </div>
           </div>
@@ -121,9 +104,9 @@ export default function ProfilePage() {
                     {new Date(cert.dateIssued).toLocaleDateString()} • {cert.certificateId}
                   </p>
                 </div>
-                <button className="btn-secondary px-3 py-1.5 text-xs text-foreground">
+                <Link href={`/certificates/${cert.certificateId}`} className="btn-secondary px-3 py-1.5 text-xs text-foreground">
                   View Certificate
-                </button>
+                </Link>
               </div>
             ))}
           </div>

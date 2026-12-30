@@ -1,76 +1,33 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useState } from "react";
+import { useParams } from "next/navigation";
 import Link from "next/link";
-import { api } from "@/lib/api";
+import { useApi } from "@/hooks/use-api";
+import { api, type QuizResult } from "@/lib/api";
 import { ArrowLeft, CheckCircle, XCircle, Trophy, Clock, BookOpen } from "lucide-react";
-
-type Question = {
-    id: number;
-    prompt: string;
-    explanation?: string;
-    options: {
-        id: number;
-        text: string;
-        isCorrect: boolean;
-    }[];
-};
-
-type Quiz = {
-    id: number;
-    title: string;
-    category: string;
-    passingScore: number;
-    questions: Question[];
-};
 
 export default function QuizTakePage() {
     const params = useParams();
-    const router = useRouter();
     const quizId = parseInt(params.id as string);
 
-    const [quiz, setQuiz] = useState<Quiz | null>(null);
+    const { data: quiz, loading } = useApi(`quiz:${quizId}`, () => api.quiz.get(quizId));
     const [selected, setSelected] = useState<Record<number, number>>({});
-    const [submitted, setSubmitted] = useState(false);
-    const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
-    const [result, setResult] = useState<{ score: number; passed: boolean; certificateId?: string } | null>(null);
-
-    useEffect(() => {
-        fetchQuiz();
-    }, [quizId]);
-
-    const fetchQuiz = async () => {
-        try {
-            const data = await api.quiz.get(quizId);
-            setQuiz(data);
-        } catch (err) {
-            console.error("Failed to fetch quiz:", err);
-        } finally {
-            setLoading(false);
-        }
-    };
+    const [error, setError] = useState("");
+    const [result, setResult] = useState<QuizResult | null>(null);
+    const submitted = result !== null;
 
     const handleSubmit = async () => {
         if (!quiz) return;
 
         setSubmitting(true);
+        setError("");
         try {
-            const answers: Record<number, number> = {};
-            quiz.questions.forEach((q) => {
-                const selectedOptionId = selected[q.id];
-                if (selectedOptionId !== undefined) {
-                    answers[q.id] = selectedOptionId;
-                }
-            });
-
-            const resultData = await api.quiz.submit(quiz.id, answers);
-            setResult(resultData);
-            setSubmitted(true);
-        } catch (err: any) {
-            console.error("Failed to submit quiz:", err);
-            alert(err.message || "Failed to submit quiz. Please try again.");
+            setResult(await api.quiz.submit(quiz.id, selected));
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Could not submit the quiz. Please try again.");
         } finally {
             setSubmitting(false);
         }
@@ -161,19 +118,17 @@ export default function QuizTakePage() {
                         )}
                         <div>
                             <h2 className={`text-xl font-bold font-display tracking-tight ${result.passed ? 'text-success' : 'text-error'}`}>
-                                {result.passed ? 'Quiz Passed: Certification Criteria Met' : 'Certification Criteria Not Met'}
+                                {result.passed ? 'You passed!' : 'Not quite there yet'}
                             </h2>
                             <p className="text-muted-foreground mt-1 text-sm">
                                 {result.passed 
-                                    ? `You have successfully completed this module. A score of ${result.score}/${totalQuestions} satisfies the passing threshold of ${quiz.passingScore} correct answers. 100 learning points have been credited to your profile.`
-                                    : `A score of ${result.score}/${totalQuestions} is below the required passing threshold of ${quiz.passingScore} correct answers. Review the detailed explanations below to strengthen your understanding, then try the assessment again.`
+                                    ? `You got ${result.score} of ${totalQuestions} right. ${result.pointsEarned ? `You earned ${result.pointsEarned} points.` : 'You already earned the points for this quiz.'}`
+                                    : `You got ${result.score} of ${totalQuestions} right and need ${quiz.passingScore}. Read the explanations below, then try again.`
                                 }
                             </p>
                             {result.certificateId && (
                                 <p className="text-success mt-2 font-mono text-sm">
-                                    Certificate Earned ID: {result.certificateId}
-                                    {' - '}
-                                    <Link href="/dashboard/certificates" className="underline font-sans font-semibold">View Certificates</Link>
+                                    <Link href={`/certificates/${result.certificateId}`} className="underline font-sans font-semibold">View your certificate</Link>
                                 </p>
                             )}
                         </div>
@@ -181,10 +136,13 @@ export default function QuizTakePage() {
                 </div>
             )}
 
+            {error && <p role="alert" className="text-error">{error}</p>}
+
             {/* Questions */}
             <div className="space-y-6">
                 {quiz.questions.map((q, index) => {
                     const selectedOptionId = selected[q.id];
+                    const review = result?.review.find((r) => r.questionId === q.id);
 
                     return (
                         <div
@@ -199,8 +157,8 @@ export default function QuizTakePage() {
                             <div className="space-y-3">
                                 {q.options.map((opt) => {
                                     const isSelected = selectedOptionId === opt.id;
-                                    const isCorrect = submitted && opt.isCorrect;
-                                    const isWrong = submitted && isSelected && !opt.isCorrect;
+                                    const isCorrect = review?.correctOptionId === opt.id;
+                                    const isWrong = submitted && isSelected && !isCorrect;
 
                                     return (
                                         <button
@@ -227,10 +185,10 @@ export default function QuizTakePage() {
                             </div>
 
                             {/* Explanation */}
-                            {submitted && q.explanation && (
+                            {review?.explanation && (
                                 <div className="mt-4 p-4 rounded bg-primary/5 border border-primary/20">
                                     <p className="text-sm text-foreground">
-                                        <span className="font-semibold font-display">Explanation:</span> {q.explanation}
+                                        <span className="font-semibold font-display">Explanation:</span> {review.explanation}
                                     </p>
                                 </div>
                             )}
@@ -251,7 +209,7 @@ export default function QuizTakePage() {
                 {!submitted ? (
                     <button
                         onClick={handleSubmit}
-                        disabled={submitting || answeredCount === 0}
+                        disabled={submitting || answeredCount < totalQuestions}
                         className="btn-primary px-6 py-3 disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100"
                     >
                         {submitting ? 'Submitting...' : `Submit Quiz (${answeredCount}/${totalQuestions} answered)`}
@@ -261,18 +219,15 @@ export default function QuizTakePage() {
                         <button
                             onClick={() => {
                                 setSelected({});
-                                setSubmitted(false);
                                 setResult(null);
                             }}
                             className="btn-secondary px-6 py-3"
                         >
                             Retake Quiz
                         </button>
-                        <Link href="/dashboard/quiz">
-                            <button className="btn-primary px-6 py-3">
+                        <Link href="/dashboard/quiz" className="btn-primary px-6 py-3">
                                 Back to Quizzes
-                            </button>
-                        </Link>
+                            </Link>
                     </div>
                 )}
             </div>

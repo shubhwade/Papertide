@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { useApi } from "@/hooks/use-api";
+import { api } from "@/lib/api";
 import { Award, ExternalLink, Clock, Star, GraduationCap, Filter } from "lucide-react";
 
-// Verified working links to free finance certificates
-const FREE_CERTIFICATES = [
+const COURSES = [
   {
     id: 1,
     title: "Financial Markets",
@@ -13,7 +15,6 @@ const FREE_CERTIFICATES = [
     url: "https://www.coursera.org/learn/financial-markets-global",
     duration: "33 hours",
     difficulty: "Beginner",
-    rating: 4.8,
     free: true
   },
   {
@@ -24,7 +25,6 @@ const FREE_CERTIFICATES = [
     url: "https://corporatefinanceinstitute.com/course/introduction-to-corporate-finance/",
     duration: "3 hours",
     difficulty: "Beginner",
-    rating: 4.7,
     free: true
   },
   {
@@ -35,7 +35,6 @@ const FREE_CERTIFICATES = [
     url: "https://www.khanacademy.org/economics-finance-domain/core-finance",
     duration: "Self-paced",
     difficulty: "Beginner",
-    rating: 4.9,
     free: true
   },
   {
@@ -46,7 +45,6 @@ const FREE_CERTIFICATES = [
     url: "https://www.coursera.org/specializations/finance-accounting",
     duration: "4 months",
     difficulty: "Beginner",
-    rating: 4.7,
     free: true
   },
   {
@@ -57,7 +55,6 @@ const FREE_CERTIFICATES = [
     url: "https://www.coursera.org/learn/uva-darden-financial-accounting",
     duration: "9 hours",
     difficulty: "Beginner",
-    rating: 4.6,
     free: true
   },
   {
@@ -68,7 +65,6 @@ const FREE_CERTIFICATES = [
     url: "https://www.coursera.org/learn/family-planning",
     duration: "13 hours",
     difficulty: "Beginner",
-    rating: 4.7,
     free: true
   },
   {
@@ -79,7 +75,6 @@ const FREE_CERTIFICATES = [
     url: "https://www.coursera.org/specializations/investment-management",
     duration: "5 months",
     difficulty: "Intermediate",
-    rating: 4.6,
     free: true
   },
   {
@@ -90,7 +85,6 @@ const FREE_CERTIFICATES = [
     url: "https://zerodha.com/varsity/",
     duration: "Self-paced",
     difficulty: "Beginner",
-    rating: 4.8,
     free: true
   },
   {
@@ -101,7 +95,6 @@ const FREE_CERTIFICATES = [
     url: "https://www.nseindia.com/learn/content/ncfm",
     duration: "Self-paced",
     difficulty: "Intermediate",
-    rating: 4.5,
     free: false,
     fee: "₹1,500-2,000"
   },
@@ -113,7 +106,6 @@ const FREE_CERTIFICATES = [
     url: "https://corporatefinanceinstitute.com/course/excel-fundamentals/",
     duration: "4 hours",
     difficulty: "Beginner",
-    rating: 4.8,
     free: true
   },
   {
@@ -124,7 +116,6 @@ const FREE_CERTIFICATES = [
     url: "https://www.datacamp.com/tracks/finance-fundamentals-in-python",
     duration: "20 hours",
     difficulty: "Intermediate",
-    rating: 4.5,
     free: false,
     fee: "Free trial"
   },
@@ -136,30 +127,61 @@ const FREE_CERTIFICATES = [
     url: "https://www.coursera.org/learn/money-banking",
     duration: "28 hours",
     difficulty: "Advanced",
-    rating: 4.9,
     free: true
   }
 ];
 
 export default function CertificatesPage() {
+  const { data: earned = [] } = useApi("certificates", api.certificates);
   const [filter, setFilter] = useState<"all" | "free" | "paid">("all");
   const [difficultyFilter, setDifficultyFilter] = useState<string>("all");
 
-  const filteredCerts = FREE_CERTIFICATES.filter(cert => {
+  const filteredCerts = COURSES.filter(cert => {
     if (filter === "free" && !cert.free) return false;
     if (filter === "paid" && cert.free) return false;
     if (difficultyFilter !== "all" && cert.difficulty !== difficultyFilter) return false;
     return true;
   });
 
-  const freeCount = FREE_CERTIFICATES.filter(c => c.free).length;
+  const freeCount = COURSES.filter(c => c.free).length;
 
   return (
     <div className="space-y-8 font-sans">
       {/* Header */}
       <div>
-        <h1 className="text-4xl font-bold text-foreground font-display tracking-tight">Finance Certificates</h1>
-        <p className="text-muted-foreground mt-2">Free and professional certifications • <span className="font-mono">{freeCount}</span> free courses available</p>
+        <h1 className="text-4xl font-bold text-foreground font-display tracking-tight">Certificates</h1>
+        <p className="text-muted-foreground mt-2">You earn one the first time you pass each quiz.</p>
+      </div>
+
+      {earned.length > 0 ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          {earned.map((cert) => (
+            <Link
+              key={cert.id}
+              href={`/certificates/${cert.certificateId}`}
+              className="flex items-center gap-4 rounded-2xl border border-success/30 bg-success/5 p-5 transition-colors hover:border-success/50"
+            >
+              <Award className="h-6 w-6 shrink-0 text-success" />
+              <span>
+                <span className="block font-medium text-foreground">{cert.name}</span>
+                <span className="text-sm text-muted-foreground">
+                  {new Date(cert.dateIssued).toLocaleDateString("en-IN", { dateStyle: "long" })}
+                </span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <p className="rounded-2xl border border-border/40 bg-card p-5 text-muted-foreground">
+          None yet. <Link href="/dashboard/quiz" className="text-foreground underline underline-offset-4">Take a quiz</Link> to earn your first.
+        </p>
+      )}
+
+      <div>
+        <h2 className="text-2xl font-bold text-foreground font-display tracking-tight">Outside courses</h2>
+        <p className="text-muted-foreground mt-2">
+          {freeCount} of these can be studied for free. They are run by other organisations, so check the current price and terms there.
+        </p>
       </div>
 
       {/* Filters */}
@@ -211,7 +233,7 @@ export default function CertificatesPage() {
                   <div className="flex items-center gap-3 mb-2">
                     <h3 className="text-lg font-semibold text-foreground font-display group-hover:text-foreground/90">{cert.title}</h3>
                     {cert.free ? (
-                      <span className="text-xs font-semibold font-mono text-success bg-success/10 px-2 py-0.5 rounded">FREE</span>
+                      <span className="text-xs font-semibold font-mono text-success bg-success/10 px-2 py-0.5 rounded">FREE TO STUDY</span>
                     ) : (
                       <span className="text-xs font-semibold font-mono text-muted-foreground bg-background border border-border/40 px-2 py-0.5 rounded">{cert.fee}</span>
                     )}
@@ -227,10 +249,6 @@ export default function CertificatesPage() {
                     {cert.duration}
                   </div>
                   <div className="text-muted-foreground font-sans font-semibold">{cert.difficulty}</div>
-                  <div className="text-muted-foreground font-mono">
-                    <Star className="w-4 h-4 inline mr-1 text-muted-foreground/50" />
-                    {cert.rating}
-                  </div>
                   <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
                 </div>
               </div>

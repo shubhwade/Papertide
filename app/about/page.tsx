@@ -24,7 +24,7 @@ export default function AboutPage() {
                         <ul className="space-y-3 list-disc list-inside">
                             <li>Virtual stock trading with ₹1,00,000 simulated money</li>
                             <li>SIP calculator to plan your investments</li>
-                            <li>30+ lessons covering beginner to advanced topics</li>
+                            <li>30 lessons covering beginner to advanced topics</li>
                             <li>Quizzes and certificates to validate your knowledge</li>
                             <li>Challenges to keep you motivated</li>
                             <li>Leaderboard to compete with other learners</li>
@@ -35,17 +35,17 @@ export default function AboutPage() {
                         <h2 className="text-2xl font-semibold text-foreground mb-4">Why Choose Us?</h2>
                         <p className="leading-relaxed">
                             Unlike traditional courses that only teach theory, LearnVestX provides a hands-on
-                            learning experience. Practice trading with real market conditions, make mistakes
+                            learning experience. Practice trading at simulated prices, make mistakes
                             without consequences, and build confidence before investing real money.
                         </p>
                     </section>
 
                     <section>
-                        <h2 className="text-2xl font-semibold text-foreground mb-4">Our Team</h2>
+                        <h2 className="text-2xl font-semibold text-foreground mb-4">Open source</h2>
                         <p className="leading-relaxed">
-                            Built by finance enthusiasts and technologists who understand the challenges
-                            faced by new investors in India. We're committed to making financial literacy
-                            accessible to everyone.
+                            LearnVestX is free software under the MIT license. You can read the code, report a problem
+                            or contribute on{" "}
+                            <a href="https://github.com/shubhwade/learnvestx" className="text-foreground underline underline-offset-4">GitHub</a>.
                         </p>
                     </section>
                 </div>

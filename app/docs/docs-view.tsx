@@ -9,7 +9,7 @@ import { SiteFooter } from "@/components/site/site-footer";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
 import { Reveal, SplitText } from "@/components/motion/primitives";
 import { faqs } from "@/components/landing/faq";
-import { sipFutureValue } from "@/components/landing/sip-playground";
+import { sipFutureValue } from "@/lib/sip";
 import { cn } from "@/lib/utils";
 
 /* ------------------------------------------------------------------ data */
@@ -197,7 +197,7 @@ export function DocsView() {
     return () => io.disconnect();
   }, []);
 
-  const sipExample = Math.round(sipFutureValue(5000, 12, 10));
+  const sipExample = Math.round(sipFutureValue(5000, 120, 12));
 
   return (
     <div className="grain relative min-h-screen overflow-x-clip">
@@ -284,14 +284,14 @@ export function DocsView() {
           <Section id="trading" eyebrow="Invest" title="Trading stocks">
             <p>
               The simulator has <B>24 real NSE companies</B> such as Reliance, TCS, HDFC Bank and Infosys. Prices are realistic
-              simulations that move every second — they behave like a market but are <B>not live exchange quotes</B>.
+              simulations that move every few seconds — they behave like a market but are <B>not live exchange quotes</B>.
             </p>
             <Steps
               items={[
                 { t: "Open Trade stocks", d: "See live-simulated prices and your holdings at a glance.", href: "/dashboard/stocks" },
                 { t: "Click Search & Trade", d: "Type a name or symbol (e.g. “TCS”), then select the stock." },
-                { t: "Choose Buy or Sell and a quantity", d: "The order shows the total cost before you confirm. You can only buy what your cash allows and sell what you own." },
-                { t: "Confirm", d: "Your cash, holdings and transaction history update instantly." },
+                { t: "Choose Buy or Sell and a quantity", d: "You see the total before you confirm. You can only buy what your cash allows and sell what you own." },
+                { t: "Confirm", d: "The order fills at the price when it arrives. Your cash, holdings and transaction history update instantly." },
               ]}
             />
             <Callout tone="tip">
@@ -325,7 +325,7 @@ export function DocsView() {
               <B>₹{sipExample.toLocaleString("en-IN")}</B>.
             </p>
             <p>
-              Click <B>Save projection</B> to keep a scenario, and use <B>Compare funds</B> to put several SIPs side by side.
+              Give it a name and click <B>Save projection</B> to keep a scenario, and use <B>Compare funds</B> to put several SIPs side by side.
             </p>
             <Callout tone="info">Formula: FV = P × [((1 + i)ⁿ − 1) ÷ i] × (1 + i), where P is the monthly amount, i is the monthly rate and n is the number of months.</Callout>
           </Section>
@@ -335,7 +335,7 @@ export function DocsView() {
               There are <B>30 lessons</B> in three levels — <B>Beginner</B>, <B>Intermediate</B> and <B>Advanced</B> — with 10 in each. Go in
               order: each builds on the last.
             </p>
-            <p>Open a lesson, read it, then press <B>Mark Complete</B> at the bottom. Completed lessons count towards your progress ring and the Knowledge Seeker challenge.</p>
+            <p>Open a lesson, read it, then press <B>Mark Complete</B> at the bottom. Each lesson earns <B>10 points</B> once. Completed lessons count towards your progress ring and the Knowledge Seeker challenge.</p>
           </Section>
 
           <Section id="quizzes" eyebrow="Learn" title="Quizzes & certificates">
@@ -344,8 +344,9 @@ export function DocsView() {
             </p>
             <ul className="list-disc space-y-2 pl-5">
               <li>Pass a quiz to earn <B>100 points</B> and a <B>certificate</B>.</li>
-              <li>You can retake a quiz as many times as you like.</li>
-              <li>The <B>Certificates</B> page also lists trusted free and paid finance courses from outside LearnVestX if you want to go deeper.</li>
+              <li>You can retake a quiz as many times as you like, but the points and certificate come only once.</li>
+              <li>Your certificates are on the <B>Certificates</B> page. Each has its own link you can share or print.</li>
+              <li>That page also lists finance courses from outside LearnVestX if you want to go deeper.</li>
             </ul>
           </Section>
 
@@ -373,14 +374,13 @@ export function DocsView() {
                 </tbody>
               </table>
             </div>
-            <p>Points from quizzes and challenges add up on the <B>Leaderboard</B>, where you can rank by portfolio value, points or challenges.</p>
+            <p>Points from lessons, quizzes and challenges add up on the <B>Leaderboard</B>, where you can rank by portfolio value, points or challenges.</p>
           </Section>
 
           <Section id="ai" eyebrow="Learn" title="AI Copilot">
             <p>
               The AI Copilot (“Dr. Finance”) can see your virtual portfolio and answer questions in plain English, like
-              <em> “Am I too concentrated in IT stocks?”</em> or <em>“Explain P/E like I&apos;m 15.”</em> It also shows simple news-style
-              notes on your holdings and a portfolio health score.
+              <em> “Am I too concentrated in IT stocks?”</em> or <em>“Explain P/E like I&apos;m 15.”</em> It also shows practice headlines about your holdings, which are invented by the simulator, and a portfolio health score. If the AI service is unavailable, simpler built-in answers are used and marked as such.
             </p>
             <Callout tone="warn">AI answers can be wrong. Use them to learn, not as investment advice.</Callout>
           </Section>

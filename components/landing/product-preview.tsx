@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { BookOpen, Home, LineChart, Trophy, Wallet } from "lucide-react";
 import { LiveLine } from "@/components/charts/live-line";
 import { useTicker } from "@/components/motion/primitives";

@@ -45,7 +45,7 @@ export function Features() {
             <CardHead
               icon={LineChart}
               title="Stock trading simulator"
-              body="Trade 24 real NSE stocks with ₹1,00,000 of virtual cash. Live-simulated prices, holdings, P&L and full history."
+              body="Trade 24 real NSE stocks with ₹1,00,000 of virtual cash. Simulated prices, holdings, P&L and full history."
             />
             <div className="relative h-52 border-t border-border">
               <div className="absolute inset-x-0 bottom-0 top-6">
@@ -53,7 +53,7 @@ export function Features() {
               </div>
               <div className="absolute left-7 top-5 flex gap-6 font-mono text-xs">
                 <span>
-                  <span className="text-muted-foreground">NIFTY-ish </span>
+                  <span className="text-muted-foreground">Sample </span>
                   <span className="text-success">▲ 0.84%</span>
                 </span>
                 <span className="text-muted-foreground">Simulated feed</span>
@@ -183,7 +183,7 @@ export function Features() {
                 </span>
                 <div>
                   <h3 className="text-xl font-semibold tracking-tight">Earn shareable certificates</h3>
-                  <p className="text-sm text-muted-foreground">Finish a level, pass the quizzes, and get a certificate to prove it.</p>
+                  <p className="text-sm text-muted-foreground">Pass a quiz and get a certificate with its own link to share or print.</p>
                 </div>
               </div>
               <div className="flex gap-2">

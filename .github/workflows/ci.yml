@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Generate the Prisma client
+        run: npx prisma generate
+      - name: Run tests
+        run: npm test
+      - name: Check types
+        run: npm run typecheck
+
+  build:
+    name: Lint, build and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: learnvestx
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Values for this throwaway job only.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/learnvestx
+      JWT_SECRET: ci-access
+      JWT_REFRESH_SECRET: ci-refresh
+      NEXTAUTH_SECRET: ci-nextauth
+      NEXTAUTH_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Generate the Prisma client
+        run: npx prisma generate
+      - name: Lint
+        run: npm run lint
+      - name: Build
+        run: npm run build
+      - name: Create and seed the database
+        run: |
+          npx prisma db push
+          npm run prisma:seed
+          npm run prisma:seed
+      - name: Smoke test
+        run: |
+          npm start &
+          curl --silent --fail --output /dev/null --retry 30 --retry-delay 1 --retry-connrefused http://localhost:3000
+          npm run test:smoke
+          node examples/trade.mjs

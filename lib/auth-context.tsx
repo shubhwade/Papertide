@@ -1,137 +1,102 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { api } from "./api";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { SessionProvider, signOut as nextAuthSignOut, useSession } from "next-auth/react";
 import posthog from "posthog-js";
-import { SessionProvider, useSession, signOut as nextAuthSignOut } from "next-auth/react";
-
-type User = {
-  id: number;
-  email: string;
-  name: string | null;
-  totalPoints: number;
-  portfolioValue: number;
-  virtualBalance: number;
-};
+import { accessToken, api, ApiError, type User } from "./api";
+import { hardNavigate } from "./navigation";
 
 type AuthContextType = {
   user: User | null;
+  /** True until we know whether someone is signed in. */
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  signup: (email: string, password: string, name?: string) => Promise<void>;
-  logout: () => void;
+  signup: (email: string, password: string, name: string) => Promise<void>;
+  logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-function AuthStateSync({ children, setUser, setLoading }: { children: ReactNode; setUser: (u: User | null) => void; setLoading: (l: boolean) => void }) {
+/** Loads the user for the stored token. Forgets the token if the server rejects it. */
+async function loadUser(): Promise<User | null> {
+  if (!accessToken.get()) return null;
+  try {
+    return await api.auth.me();
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) accessToken.clear();
+    return null;
+  }
+}
+
+function AuthState({ children }: { children: ReactNode }) {
   const { data: session, status } = useSession();
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const leaving = useRef(false);
+  const socialToken = (session as { accessToken?: string } | null)?.accessToken;
 
   useEffect(() => {
-    if (status === "authenticated" && (session as any)?.accessToken) {
-      const currentToken = localStorage.getItem("accessToken");
-      if (currentToken !== (session as any).accessToken) {
-        localStorage.setItem("accessToken", (session as any).accessToken);
-        setLoading(true);
-        api.auth
-          .me()
-          .then((userData) => {
-            setUser(userData);
-            posthog.identify(userData.id.toString(), {
-              email: userData.email,
-              name: userData.name
-            });
-            if (["/", "/login", "/signup"].includes(window.location.pathname)) {
-              window.location.href = "/dashboard";
-            }
-          })
-          .catch(() => {
-            localStorage.removeItem("accessToken");
-            setUser(null);
-          })
-          .finally(() => setLoading(false));
+    let current = true;
+    async function restore() {
+      let found = await loadUser();
+      // Google and GitHub sign-in keep the token in the NextAuth session.
+      if (!found && status === "loading") return;
+      if (!found && socialToken && !leaving.current) {
+        accessToken.set(socialToken);
+        found = await loadUser();
       }
+      if (!current) return;
+      if (found && posthog.__loaded) posthog.identify(String(found.id));
+      setUser(found);
+      setLoading(false);
     }
-  }, [session, status, setUser, setLoading]);
+    void restore();
+    return () => {
+      current = false;
+    };
+  }, [status, socialToken]);
 
-  return <>{children}</>;
+  const login = useCallback(async (email: string, password: string) => {
+    accessToken.set((await api.auth.login(email, password)).accessToken);
+    hardNavigate("/dashboard");
+  }, []);
+
+  const signup = useCallback(async (email: string, password: string, name: string) => {
+    accessToken.set((await api.auth.signup(email, password, name)).accessToken);
+    hardNavigate("/dashboard");
+  }, []);
+
+  const logout = useCallback(async () => {
+    leaving.current = true;
+    accessToken.clear();
+    if (posthog.__loaded) posthog.reset();
+    await Promise.allSettled([api.auth.logout(), nextAuthSignOut({ redirect: false })]);
+    hardNavigate("/login");
+  }, []);
+
+  const refreshUser = useCallback(async () => {
+    const latest = await loadUser();
+    if (latest) setUser(latest);
+  }, []);
+
+  return (
+    <AuthContext.Provider value={{ user, loading, login, signup, logout, refreshUser }}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const token = localStorage.getItem("accessToken");
-    if (token) {
-      api.auth
-        .me()
-        .then((userData) => {
-          setUser(userData);
-          posthog.identify(userData.id.toString(), {
-            email: userData.email,
-            name: userData.name
-          });
-        })
-        .catch(() => {
-          localStorage.removeItem("accessToken");
-        })
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
-  }, []);
-
-  const login = async (email: string, password: string) => {
-    const data = await api.auth.login(email, password);
-    const userData = await api.auth.me();
-    setUser(userData);
-    posthog.identify(userData.id.toString(), {
-      email: userData.email,
-      name: userData.name
-    });
-  };
-
-  const signup = async (email: string, password: string, name?: string) => {
-    await api.auth.signup(email, password, name);
-    await login(email, password);
-  };
-
-  const logout = () => {
-    localStorage.removeItem("accessToken");
-    setUser(null);
-    posthog.reset();
-    nextAuthSignOut({ redirect: false }).then(() => {
-      window.location.href = "/login";
-    });
-  };
-
-  const refreshUser = async () => {
-    try {
-      const userData = await api.auth.me();
-      setUser(userData);
-    } catch {
-      logout();
-    }
-  };
-
   return (
     <SessionProvider>
-      <AuthContext.Provider value={{ user, loading, login, signup, logout, refreshUser }}>
-        <AuthStateSync setUser={setUser} setLoading={setLoading}>
-          {children}
-        </AuthStateSync>
-      </AuthContext.Provider>
+      <AuthState>{children}</AuthState>
     </SessionProvider>
   );
 }
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within AuthProvider");
-  }
+  if (!context) throw new Error("useAuth must be used within AuthProvider");
   return context;
 }
-

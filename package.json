@@ -1,51 +1,62 @@
 {
   "name": "learnvestx",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "prisma:generate": "prisma generate",
-    "prisma:seed": "tsx prisma/seed.ts"
+    "prisma:seed": "tsx prisma/seed.ts",
+    "test": "tsx --test",
+    "typecheck": "tsc --noEmit",
+    "test:smoke": "tsx tests/smoke.mts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
-    "@ai-sdk/google": "^2.0.46",
-    "@ai-sdk/openai": "^2.0.85",
+    "@ai-sdk/google": "^2.0.117",
     "@prisma/client": "^5.22.0",
-    "ai": "^5.0.112",
+    "ai": "^5.0.304",
     "bcryptjs": "^2.4.3",
     "clsx": "^2.1.1",
     "framer-motion": "^12.23.25",
     "jsonwebtoken": "^9.0.2",
     "lenis": "^1.3.30",
     "lucide-react": "^0.460.0",
-    "next": "^14.2.35",
-    "next-auth": "^4.24.13",
+    "next": "^16.5.3",
+    "next-auth": "^4.24.15",
     "posthog-js": "^1.303.1",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "recharts": "^2.12.7",
     "tailwind-merge": "^2.5.2",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
     "@types/jsonwebtoken": "^9.0.6",
     "@types/node": "^22.9.4",
-    "@types/react": "^18.3.12",
-    "@types/react-dom": "^18.3.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.20",
-    "eslint": "^8.57.1",
-    "eslint-config-next": "14.2.10",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "^16.5.3",
     "postcss": "^8.4.47",
     "prisma": "^5.22.0",
     "tailwindcss": "^3.4.14",
     "tsx": "^4.21.0",
     "typescript": "^5.6.3"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "description": "Learn investing with virtual money: lessons, quizzes and a stock trading simulator.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shubhwade/learnvestx.git"
   }
 }

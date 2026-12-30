@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -18,51 +18,16 @@ import {
   TrendingUp,
   Trophy,
 } from "lucide-react";
-import { useAuth } from "@/lib/auth-context";
+import { useApi } from "@/hooks/use-api";
+import { api } from "@/lib/api";
+import { formatINR as inr } from "@/lib/format";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { LiveLine } from "@/components/charts/live-line";
 import { EASE } from "@/components/motion/primitives";
 import { cn } from "@/lib/utils";
 
-type DashboardData = {
-  user: { id: number; email: string; name: string | null; totalPoints: number; memberSince: string };
-  portfolio: {
-    startingBalance: number;
-    totalValue: number;
-    availableCash: number;
-    investedValue: number;
-    currentValue: number;
-    pnl: number;
-    pnlPercent: number;
-    holdingsCount: number;
-  };
-  holdings: {
-    symbol: string;
-    quantity: number;
-    avgPrice: number;
-    currentPrice: number;
-    value: number;
-    investedValue: number;
-    pnl: number;
-    pnlPercent: number;
-  }[];
-  recentTransactions: {
-    id: number;
-    symbol: string;
-    type: string;
-    quantity: number;
-    price: number;
-    total: number;
-    timestamp: string;
-  }[];
-  stats: { lessonsCompleted: number; challengesCompleted: number };
-};
-
 const TOTAL_LESSONS = 30;
 const TOTAL_CHALLENGES = 6;
-
-const inr = (v: number) =>
-  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(v);
 
 function greeting() {
   const h = new Date().getHours();
@@ -116,28 +81,8 @@ function Skeleton({ className }: { className?: string }) {
 }
 
 export default function DashboardPage() {
-  const { user } = useAuth();
   const router = useRouter();
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  useEffect(() => {
-    if (!user) return;
-    const token = localStorage.getItem("accessToken");
-    if (!token) return;
-    setLoading(true);
-    setError(null);
-    fetch("/api/dashboard", { headers: { Authorization: `Bearer ${token}` } })
-      .then((res) => {
-        if (!res.ok) throw new Error("We couldn't load your dashboard.");
-        return res.json();
-      })
-      .then(setData)
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, [user, reloadKey]);
+  const { data, error, loading, reload } = useApi("dashboard", api.dashboard);
 
   // A gentle illustrative curve that trends with the user's real P&L direction.
   const drift = useMemo(() => (data && data.portfolio.pnl < 0 ? 0.45 : 0.56), [data]);
@@ -164,7 +109,7 @@ export default function DashboardPage() {
       <div className="surface flex min-h-[360px] flex-col items-center justify-center gap-4 p-10 text-center">
         <p className="text-lg font-medium">{error || "Something went wrong."}</p>
         <p className="max-w-sm text-sm text-muted-foreground">Check your connection and try again. Your portfolio is safe.</p>
-        <button onClick={() => setReloadKey((k) => k + 1)} className="btn-primary">
+        <button onClick={reload} className="btn-primary">
           <RefreshCw className="h-4 w-4" /> Try again
         </button>
       </div>
@@ -343,7 +288,7 @@ export default function DashboardPage() {
                         initial={{ opacity: 0, x: -10 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: 0.3 + i * 0.05 }}
-                        onClick={() => router.push(`/dashboard/stocks?symbol=${h.symbol}`)}
+                        onClick={() => router.push(`/dashboard/stocks/search?symbol=${h.symbol}`)}
                         className="cursor-pointer border-t border-border transition-colors hover:bg-muted/50"
                       >
                         <td className="px-5 py-3.5">

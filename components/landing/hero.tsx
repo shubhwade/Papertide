@@ -5,11 +5,11 @@ import { useRef } from "react";
 import {
   motion,
   useMotionValue,
-  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
 } from "framer-motion";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { ArrowRight, BookOpen, Flame, Sparkles } from "lucide-react";
 import { EASE, Magnetic, SplitText } from "@/components/motion/primitives";
 import { ProductPreview } from "./product-preview";

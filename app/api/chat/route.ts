@@ -1,53 +1,54 @@
-import { google } from '@ai-sdk/google';
-import { streamText } from 'ai';
-import { NextResponse } from 'next/server';
+import { NextResponse } from "next/server";
+import { google } from "@ai-sdk/google";
+import { generateText } from "ai";
+import { z } from "zod";
+import { requireUserId } from "@/lib/auth";
+import { HttpError, readBody, route } from "@/lib/http";
+import { valuePortfolio } from "@/lib/portfolio";
+import { prisma } from "@/lib/prisma";
+import { enforceRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 
 export const maxDuration = 30;
 
-export async function POST(req: Request) {
+const DEFAULT_MODEL = "gemini-3.8-flash";
+
+const schema = z.object({
+  messages: z
+    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(2000) }))
+    .min(1, "Ask a question first")
+    .max(20, "This conversation is too long"),
+});
+
+export const POST = route(async (request) => {
+  const userId = requireUserId(request);
+  enforceRateLimit(`chat:${userId}`, RATE_LIMITS.chat);
+  const { messages } = await readBody(request, schema);
+
+  // The page answers simple questions itself when it gets this status.
+  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) throw new HttpError(503, "The AI service is not set up");
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { virtualBalance: true, holdings: true },
+  });
+  if (!user) throw new HttpError(401, "Not authenticated");
+
   try {
-    const { messages, data } = await req.json();
-
-    // Portfolio context
-    const portfolioContext = data ? `
-USER PORTFOLIO CONTEXT:
-- User Name: ${data.userName}
-- Total Value: ₹${data.totalValue}
-- Cash Balance: ₹${data.cashBalance}
-- Holdings: ${JSON.stringify(data.holdings)}
-` : '';
-
-    const systemPrompt = `
-You are Dr. Finance, an expert AI trading assistant for "FinSim Academy", a stock market simulator.
-
-YOUR PERSONALITY:
-- Professional but encouraging.
-- Concise (mobile-friendly responses, max 3-4 sentences).
-- Use Indian Rupees (₹) for currency.
-- You are a financial educator. Never give illegal tips or guarantee returns. Remind users this is a simulation.
-
-CONTEXT:
-${portfolioContext}
-
-TASKS:
-1. Answer queries about stocks (e.g., "Is Reliance good?").
-2. Analyze diversification if asked.
-3. Explain financial concepts (P/E ratio, Market Cap) simply.
-`;
-
-    const result = streamText({
-      model: google('gemini-1.5-flash'),
-      system: systemPrompt,
+    const { text } = await generateText({
+      model: google(process.env.GEMINI_MODEL || DEFAULT_MODEL),
+      system: `You are Dr. Finance, the study assistant in LearnVestX, a stock market simulator for beginners in India.
+Answer in plain English, in at most four short sentences, and use rupees (₹).
+Teach concepts. Never promise returns or tell the user to buy or sell a real security.
+All money and prices here are simulated. This is the user's virtual portfolio:
+${JSON.stringify(valuePortfolio(user.virtualBalance, user.holdings))}`,
       messages,
+      maxRetries: 1,
+      abortSignal: AbortSignal.timeout(20_000),
     });
-
-    return result.toTextStreamResponse();
+    if (!text.trim()) throw new Error("The model returned no text");
+    return NextResponse.json({ reply: text });
   } catch (error) {
-    console.error('Chat API error:', error);
-    // Return a fallback response
-    return NextResponse.json({
-      error: 'AI temporarily unavailable',
-      fallbackMessage: "I'm having trouble connecting right now. Try asking about Reliance, TCS, or what a P/E ratio is!"
-    }, { status: 500 });
+    console.error("AI request failed:", error);
+    throw new HttpError(503, "The AI service is unavailable right now");
   }
-}
+});

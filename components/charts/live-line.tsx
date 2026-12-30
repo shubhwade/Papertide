@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { useEffect, useId, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -88,7 +89,12 @@ export function LiveLine({
   const initial = useMemo(() => data ?? makeSeries(points, seed, drift), [data, points, seed, drift]);
   const [values, setValues] = useState(initial);
 
-  useEffect(() => setValues(initial), [initial]);
+  // Start again from the new series when the inputs change.
+  const [shown, setShown] = useState(initial);
+  if (shown !== initial) {
+    setShown(initial);
+    setValues(initial);
+  }
 
   useEffect(() => {
     if (!tick || reduce || data) return;

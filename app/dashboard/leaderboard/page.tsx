@@ -1,50 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuth } from "@/lib/auth-context";
-import { api } from "@/lib/api";
+import { useApi } from "@/hooks/use-api";
+import { api, type LeaderboardRow, type LeaderboardType } from "@/lib/api";
+import { formatWholeINR } from "@/lib/format";
 import { Trophy, TrendingUp, Target } from "lucide-react";
-
-type LeaderboardUser = {
-  id: number;
-  name: string | null;
-  email: string;
-  portfolioValue?: number;
-  totalPoints?: number;
-  challengeCount?: number;
-  rank?: number;
-};
 
 export default function LeaderboardPage() {
   const { user: currentUser } = useAuth();
-  const [tab, setTab] = useState<"portfolio" | "points" | "challenges">("portfolio");
-  const [data, setData] = useState<LeaderboardUser[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<LeaderboardType>("portfolio");
+  const { data = [], error, loading } = useApi(`leaderboard:${tab}`, () => api.leaderboard(tab));
 
-  useEffect(() => {
-    fetchData();
-  }, [tab]);
-
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const result = await api.leaderboard.get(tab);
-      setData(result);
-    } catch (err) {
-      console.error("Failed to fetch leaderboard:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const formatScore = (user: LeaderboardUser) => {
-    if (tab === "portfolio") {
-      return `₹${Number(user.portfolioValue || 0).toLocaleString()}`;
-    } else if (tab === "points") {
-      return `${user.totalPoints || 0} pts`;
-    } else {
-      return `${user.challengeCount || 0}`;
-    }
+  const formatScore = ({ score }: LeaderboardRow) => {
+    if (tab === "portfolio") return formatWholeINR(score);
+    return tab === "points" ? `${score.toLocaleString("en-IN")} pts` : String(score);
   };
 
   const getScoreLabel = () => {
@@ -59,12 +29,8 @@ export default function LeaderboardPage() {
     { id: "challenges", label: "Challenges", icon: Target }
   ];
 
-  const getInitials = (name: string | null, email: string) => {
-    if (name) {
-      return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-    }
-    return email.slice(0, 2).toUpperCase();
-  };
+  const getInitials = (name: string) =>
+    name.split(/\s+/).map((word) => word[0]).join("").toUpperCase().slice(0, 2);
 
   const top3 = data.slice(0, 3);
   const rest = data.slice(3);
@@ -114,7 +80,7 @@ export default function LeaderboardPage() {
       ) : data.length === 0 ? (
         <div className="text-center py-16 rounded-2xl bg-card border border-border/40">
           <Trophy className="w-12 h-12 mx-auto text-muted-foreground/20 mb-4" />
-          <p className="text-muted-foreground">No rankings available yet</p>
+          <p className="text-muted-foreground">{error ?? "No rankings yet. Be the first."}</p>
         </div>
       ) : (
         <>
@@ -124,10 +90,10 @@ export default function LeaderboardPage() {
               {/* 2nd Place */}
               <div className="flex flex-col items-center">
                 <div className="w-12 h-12 rounded-full bg-gradient-to-b from-foreground/10 to-transparent border border-border/40 flex items-center justify-center text-muted-foreground font-semibold mb-2">
-                  {getInitials(top3[1].name, top3[1].email)}
+                  {getInitials(top3[1].name)}
                 </div>
                 <p className="text-sm font-semibold text-foreground mb-1 truncate max-w-[80px] font-sans">
-                  {top3[1].name || top3[1].email.split("@")[0]}
+                  {top3[1].name}
                 </p>
                 <p className="text-xs text-muted-foreground mb-2 font-mono">{formatScore(top3[1])}</p>
                 <div className="w-20 h-20 bg-gradient-to-t from-card to-foreground/5 rounded-t-lg flex items-center justify-center border-t border-x border-border/40">
@@ -138,10 +104,10 @@ export default function LeaderboardPage() {
               {/* 1st Place */}
               <div className="flex flex-col items-center -mt-4">
                 <div className="w-14 h-14 rounded-full bg-gradient-to-b from-foreground/20 to-foreground/5 border border-foreground flex items-center justify-center text-foreground font-bold mb-2 shadow-lg shadow-foreground/5">
-                  {getInitials(top3[0].name, top3[0].email)}
+                  {getInitials(top3[0].name)}
                 </div>
                 <p className="text-sm font-bold text-foreground mb-1 truncate max-w-[90px] font-sans">
-                  {top3[0].name || top3[0].email.split("@")[0]}
+                  {top3[0].name}
                 </p>
                 <p className="text-xs text-muted-foreground mb-2 font-mono">{formatScore(top3[0])}</p>
                 <div className="w-24 h-28 bg-gradient-to-t from-card to-foreground/10 rounded-t-lg flex items-center justify-center border-t-2 border-t-white border-x border-border/40 shadow-xl shadow-foreground/5">
@@ -152,10 +118,10 @@ export default function LeaderboardPage() {
               {/* 3rd Place */}
               <div className="flex flex-col items-center">
                 <div className="w-12 h-12 rounded-full bg-gradient-to-b from-foreground/10 to-transparent border border-border/40 flex items-center justify-center text-muted-foreground font-semibold mb-2">
-                  {getInitials(top3[2].name, top3[2].email)}
+                  {getInitials(top3[2].name)}
                 </div>
                 <p className="text-sm font-semibold text-foreground mb-1 truncate max-w-[80px] font-sans">
-                  {top3[2].name || top3[2].email.split("@")[0]}
+                  {top3[2].name}
                 </p>
                 <p className="text-xs text-muted-foreground mb-2 font-mono">{formatScore(top3[2])}</p>
                 <div className="w-20 h-16 bg-gradient-to-t from-card to-foreground/5 rounded-t-lg flex items-center justify-center border-t border-x border-border/40">
@@ -191,12 +157,12 @@ export default function LeaderboardPage() {
                       </div>
 
                       <div className="w-10 h-10 rounded-full bg-background border border-border/40 flex items-center justify-center text-muted-foreground font-semibold text-sm">
-                        {getInitials(user.name, user.email)}
+                        {getInitials(user.name)}
                       </div>
 
                       <div>
                         <p className="font-semibold text-foreground">
-                          {user.name || user.email.split("@")[0]}
+                          {user.name}
                           {isCurrentUser && (
                             <span className="ml-2 text-xs font-mono text-primary bg-primary/20 px-2 py-0.5 rounded">You</span>
                           )}

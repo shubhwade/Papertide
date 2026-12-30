@@ -1,86 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { useState } from "react";
+import { useApi } from "@/hooks/use-api";
+import { useToast } from "@/hooks/use-toast";
+import { api, type Challenge } from "@/lib/api";
 import Link from "next/link";
-import { Trophy, Target, Zap, Clock, CheckCircle2, Play, Star, ArrowRight } from "lucide-react";
-
-type Challenge = {
-  id: number;
-  title: string;
-  difficulty: "EASY" | "MEDIUM" | "HARD";
-  goalDescription: string;
-  rewardPoints: number;
-  durationDays: number | null;
-  autoProgress?: number;
-  userProgress?: {
-    status: string;
-    progress: number;
-    completedAt: string | null;
-  } | null;
-};
+import { Trophy, Target, Zap, CheckCircle2, Play, Star, ArrowRight, type LucideIcon } from "lucide-react";
 
 export default function ChallengesPage() {
-  const [challenges, setChallenges] = useState<Challenge[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: challenges = [], error, loading, reload } = useApi("challenges", api.challenges.list);
   const [starting, setStarting] = useState<number | null>(null);
+  const toast = useToast();
 
-  useEffect(() => {
-    fetchChallenges();
-  }, []);
-
-  const fetchChallenges = async () => {
+  const handleStartChallenge = async (challenge: Challenge) => {
+    setStarting(challenge.id);
     try {
-      const data = await api.challenges.list();
-      setChallenges(data);
+      await api.challenges.start(challenge.id);
+      toast.success(`Joined ${challenge.title}`, challenge.goalDescription);
+      reload();
     } catch (err) {
-      console.error("Failed to fetch challenges:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleStartChallenge = async (challengeId: number) => {
-    setStarting(challengeId);
-    try {
-      const result = await api.challenges.start(challengeId);
-
-      // Find the challenge to show appropriate action hint
-      const challenge = challenges.find(c => c.id === challengeId);
-      const title = challenge?.title.toLowerCase() || "";
-
-      let actionHint = "Complete the required actions to finish this challenge!";
-      if (title.includes("trade") || title.includes("first trade")) {
-        actionHint = "Go to Stock Simulator → Search for a stock → Make a trade!";
-      } else if (title.includes("portfolio") || title.includes("stock")) {
-        actionHint = "Go to Stock Simulator → Buy different stocks to diversify!";
-      } else if (title.includes("lesson") || title.includes("knowledge")) {
-        actionHint = "Go to Lessons → Complete lessons to make progress!";
-      } else if (title.includes("quiz")) {
-        actionHint = "Go to Quizzes → Pass quizzes to complete this challenge!";
-      } else if (title.includes("profit") || title.includes("growth")) {
-        actionHint = "Trade wisely in Stock Simulator to grow your portfolio!";
-      }
-
-      alert(`Challenge Started!\n\n"${challenge?.title}"\n\n${actionHint}`);
-
-      await fetchChallenges(); // Refresh to get updated progress
-    } catch (err: any) {
-      if (err.message?.includes("authenticated")) {
-        alert("Please log in to join challenges.");
-      } else if (err.message?.includes("already started")) {
-        alert("You've already joined this challenge!");
-      } else {
-        alert("Failed to start challenge. Please try again.");
-        console.error("Failed to start challenge:", err);
-      }
+      toast.error("Could not join this challenge", err instanceof Error ? err.message : undefined);
     } finally {
       setStarting(null);
     }
   };
 
   const difficultyConfig: Record<string, {
-    icon: any;
+    icon: LucideIcon;
     color: string;
     bgColor: string;
     borderColor: string;
@@ -121,14 +67,9 @@ export default function ChallengesPage() {
     return "/dashboard/stocks";
   };
 
-  const getProgress = (challenge: Challenge) => {
-    if (challenge.userProgress?.status === "COMPLETED") return 100;
-    return challenge.autoProgress || challenge.userProgress?.progress || 0;
-  };
+  const getProgress = (challenge: Challenge) => challenge.userProgress?.progress ?? 0;
 
-  const isCompleted = (challenge: Challenge) => {
-    return challenge.userProgress?.status === "COMPLETED" || getProgress(challenge) >= 100;
-  };
+  const isCompleted = (challenge: Challenge) => challenge.userProgress?.status === "COMPLETED";
 
   const isStarted = (challenge: Challenge) => {
     return challenge.userProgress !== null && challenge.userProgress !== undefined;
@@ -247,17 +188,11 @@ export default function ChallengesPage() {
 
                     {/* Footer */}
                     <div className="flex items-center justify-between">
-                      {challenge.durationDays && (
-                        <div className="flex items-center gap-1 text-muted-foreground text-xs font-mono">
-                          <Clock className="w-3 h-3" />
-                          {challenge.durationDays} days
-                        </div>
-                      )}
-                      {!challenge.durationDays && <div />}
+                      <div />
 
                       {!started && !completed && (
                         <button
-                          onClick={() => handleStartChallenge(challenge.id)}
+                          onClick={() => handleStartChallenge(challenge)}
                           disabled={starting === challenge.id}
                           className="btn-primary flex items-center gap-1 px-3 py-1.5 text-xs disabled:opacity-50 disabled:cursor-not-allowed"
                         >
@@ -292,7 +227,8 @@ export default function ChallengesPage() {
       })}
 
       {/* Empty State */}
-      {challenges.length === 0 && (
+      {error && <p role="alert" className="text-error">{error}</p>}
+      {challenges.length === 0 && !error && (
         <div className="text-center py-20 rounded-2xl bg-card border border-border/40">
           <Trophy className="w-16 h-16 mx-auto text-muted-foreground/20 mb-4" />
           <h3 className="text-xl font-semibold font-display text-muted-foreground mb-2">No challenges available</h3>
