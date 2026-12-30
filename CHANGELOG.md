@@ -2,6 +2,15 @@
 
 Notable changes, newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 2.1.0 - 2026-12-30
+
+### Added
+- More motion on the home page. The wave draws itself and follows the pointer, each key figure has a moving line drawing, the year in the market plays by itself, and one drawing of 24 lines changes as you scroll through the three steps.
+- Play, pause and a day slider for the year in the market.
+
+### Changed
+- Public pages start further left on wide screens. The home page's large headings line up exactly with the logo and text.
+
 ## 2.0.0 - 2026-12-30
 
 LearnVestX is now Papertide, with a new design and much more analysis.

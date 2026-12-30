@@ -37,7 +37,7 @@ export function SiteFooter() {
     <footer className="on-deep bg-deep text-on-deep">
       <div className="site-width grid gap-x-8 gap-y-12 pb-10 pt-16 sm:grid-cols-3 lg:grid-cols-[1.7fr_1fr_1fr_1fr] lg:pt-20">
         <div className="sm:col-span-3 lg:col-span-1">
-          <LogoMark size={52} />
+          <LogoMark size={52} className="-ml-[6.5px]" />
           <p className="mt-6 max-w-[19rem] text-[1.05rem] leading-relaxed text-soft-deep">A practice account for the stock market. Free, and open source.</p>
         </div>
         {columns.map((column) => (

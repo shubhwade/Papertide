@@ -34,7 +34,16 @@ Plain SVG in `components/charts`. One axis, thin lines, direct labels. A legend 
 
 ## Motion
 
-Only the wave on the home page moves by itself. It stops when it is out of sight, and for anyone who asks for less motion.
+Motion belongs to the home page. Inside the app only the data moves.
+
+- Every moving picture is made of fine lines, and shows something: the 24 lines beside "Read it. Trade it. Understand it." are a page of text, then the simulated companies' past year, then how often each moved by how much in a day.
+- Canvas drawings use `useScene`. It rests when the drawing is out of sight, and lowers the resolution on slow devices so that movement stays even.
+- Things that move when they come into view use `useSeen`, `Reveal` and `RisingHeading`. All text is readable without the script.
+- With "reduce motion" on, each drawing is one finished picture, and nothing slides, counts or plays by itself.
+
+## Left edge
+
+The logo, large headings, text and buttons on the public pages start on the same line. Geist leaves space beside large letters, so large headings on the home page use `flush` from `lib/type.ts` to take it away.
 
 ## Logo
 

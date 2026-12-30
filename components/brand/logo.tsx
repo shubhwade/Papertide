@@ -13,7 +13,7 @@ export function LogoMark({ size = 28, className }: { size?: number; className?: 
 
 export function Logo({ size = 28, className }: { size?: number; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-2", className)}>
+    <span className={cn("inline-flex items-center gap-2", className)} style={{ marginLeft: -size / 8 }}>
       <LogoMark size={size} />
       <span className="text-[21px] font-semibold leading-none tracking-[-0.04em]">Papertide</span>
     </span>

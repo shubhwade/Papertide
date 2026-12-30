@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useId, useMemo, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { useWidth } from "@/hooks/use-width";
 import { lineThrough, ticksFor, type Point } from "@/lib/curve";
 import { cn } from "@/lib/utils";
@@ -39,6 +39,10 @@ type Props = {
   /** What the chart shows, for people who can't see it. */
   label: string;
   legend?: boolean;
+  /** Draws only the first part of the lines, from 0 to 1, with a dot at the end. */
+  progress?: number;
+  /** A control below the chart, as wide as the plot. */
+  children?: ReactNode;
   className?: string;
 };
 
@@ -48,7 +52,7 @@ const BOTTOM = 26;
 /** Line chart with a crosshair. Move the pointer, or focus it and use the arrow keys. */
 export function LineChart({
   x, series, bands = [], markers = [], references = [], height = 300, formatX, formatXFull = formatX, formatY,
-  formatTick = formatY, include = [], label, legend = series.length + bands.length > 1, className,
+  formatTick = formatY, include = [], label, legend = series.length + bands.length > 1, progress = 1, children, className,
 }: Props) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const id = useId().replace(/:/g, "");
@@ -109,7 +113,15 @@ export function LineChart({
 
   const count = Math.max(2, Math.min(6, Math.floor(right / 110)));
   const labels = Array.from({ length: count }, (_, i) => x[Math.round((i * (x.length - 1)) / (count - 1))]);
-  const here = active === null ? null : Math.min(active, x.length - 1);
+  const partial = progress < 1;
+  const here = active === null || partial ? null : Math.min(active, x.length - 1);
+  const tip = progress * (x.length - 1);
+  const tipOf = (values: (number | null)[]) => {
+    const from = values[Math.floor(tip)];
+    const to = values[Math.min(Math.floor(tip) + 1, values.length - 1)];
+    return from == null || to == null ? null : from + (to - from) * (tip % 1);
+  };
+  const tipX = px(x[Math.floor(tip)] + (x[Math.min(Math.floor(tip) + 1, x.length - 1)] - x[Math.floor(tip)]) * (tip % 1));
 
   return (
     <figure className={cn("relative", className)}>
@@ -163,6 +175,8 @@ export function LineChart({
                 opacity={b.opacity}
               />
             ))}
+            {partial && <clipPath id={`${id}clip`}><rect x="0" y="0" width={Math.max(tipX, 0)} height={height} /></clipPath>}
+            <g clipPath={partial ? `url(#${id}clip)` : undefined}>
             {series.map((s, i) => {
               const line = points(s.values);
               if (!line.length) return null;
@@ -185,6 +199,17 @@ export function LineChart({
                     strokeDasharray={s.dashed ? "4 4" : undefined}
                     strokeLinejoin="round"
                   />
+                </g>
+              );
+            })}
+            </g>
+            {partial && series.map((s) => {
+              const v = tipOf(s.values);
+              return v === null ? null : (
+                <g key={s.name}>
+                  <line x1={tipX} x2={tipX} y1={py(v)} y2={floor} stroke={s.color} strokeOpacity="0.35" />
+                  <circle cx={tipX} cy={py(v)} r="11" fill={s.color} opacity="0.14" />
+                  <circle cx={tipX} cy={py(v)} r="4.5" fill={s.color} stroke="rgb(var(--ground))" strokeWidth="2" />
                 </g>
               );
             })}
@@ -213,6 +238,7 @@ export function LineChart({
           </svg>
         )}
       </div>
+      {children && width > 0 && <div style={{ width: right }}>{children}</div>}
       {here !== null && (
         <div
           className="pointer-events-none absolute top-0 z-10 min-w-[150px] rounded border border-ink/20 bg-ground px-3 py-2 text-sm shadow-[0_8px_24px_-12px_rgb(var(--ink)/0.4)]"
