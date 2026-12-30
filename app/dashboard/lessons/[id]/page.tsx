@@ -7,7 +7,7 @@ import { useApi } from "@/hooks/use-api";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import {
-  BookOpen, TrendingUp, Award, Clock, Youtube,
+  BookOpen, TrendingUp, Award, Clock, MonitorPlay,
   ArrowLeft, ArrowRight, CheckCircle2, ExternalLink, Play, type LucideIcon
 } from "lucide-react";
 
@@ -178,7 +178,7 @@ export default function LessonDetailPage() {
       <div className="p-6 rounded-2xl bg-card border border-border/40">
         <div className="flex items-center gap-3 mb-4">
           <div className="p-2 rounded-lg bg-error/10">
-            <Youtube className="w-5 h-5 text-error" />
+            <MonitorPlay className="w-5 h-5 text-error" />
           </div>
           <div>
             <h3 className="text-lg font-bold text-foreground font-display tracking-tight">Video Resources</h3>

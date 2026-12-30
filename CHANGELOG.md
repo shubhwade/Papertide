@@ -29,6 +29,7 @@ First tagged release.
 - The AI Copilot page asks the AI; it used to show canned text.
 - The contact form opens your email app; it used to discard the message.
 - SIP pages share one formula and show the same result.
+- PostHog analytics, when set up, count the first page view of a visit.
 - The home and login pages load without errors when the system asks for reduced motion.
 
 ### Removed

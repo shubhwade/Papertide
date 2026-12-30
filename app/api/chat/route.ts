@@ -36,7 +36,7 @@ export const POST = route(async (request) => {
   try {
     const { text } = await generateText({
       model: google(process.env.GEMINI_MODEL || DEFAULT_MODEL),
-      system: `You are Dr. Finance, the study assistant in LearnVestX, a stock market simulator for beginners in India.
+      instructions: `You are Dr. Finance, the study assistant in LearnVestX, a stock market simulator for beginners in India.
 Answer in plain English, in at most four short sentences, and use rupees (₹).
 Teach concepts. Never promise returns or tell the user to buy or sell a real security.
 All money and prices here are simulated. This is the user's virtual portfolio:
