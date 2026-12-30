@@ -79,6 +79,7 @@ Open <http://localhost:3000>. Seeding creates 30 lessons, the quizzes and 6 chal
 | `npm run build` | Production build |
 | `npm start` | Run the production build |
 | `npm run lint` | Lint |
+| `npm test` | Run the tests (Node.js 22+, no database needed) |
 | `npm run prisma:seed` | (Re)seed lessons, quizzes and challenges |
 
 ## Project structure
@@ -101,6 +102,7 @@ components/
   charts/live-line.tsx     Lightweight animated SVG line chart
 lib/                       Auth context, API client, prisma, stock data
 prisma/                    Schema and seed data (lessons, quizzes)
+tests/                     Automated tests, run against an in-memory database
 docs/DESIGN.md             Design system: colours, type, motion rules
 ```
 
@@ -114,4 +116,4 @@ LearnVestX is an educational simulator. All money is virtual and nothing on the 
 
 ## License
 
-MIT
+[MIT](LICENSE)
