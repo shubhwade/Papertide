@@ -1,101 +1,61 @@
-"use client";
-
 import Link from "next/link";
-import { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
 import { LogoMark } from "@/components/brand/logo";
+import { repoUrl } from "@/lib/site";
 
 const columns = [
   {
-    title: "Product",
+    title: "Practise",
     links: [
-      { href: "/dashboard/stocks", label: "Trading simulator" },
-      { href: "/dashboard/sip", label: "SIP calculator" },
-      { href: "/dashboard/lessons", label: "Lessons" },
-      { href: "/dashboard/quiz", label: "Quizzes" },
-      { href: "/dashboard/challenges", label: "Challenges" },
+      { href: "/dashboard/stocks", label: "Market" },
+      { href: "/dashboard/portfolio", label: "Portfolio" },
+      { href: "/dashboard/sip", label: "SIP planner" },
     ],
   },
   {
     title: "Learn",
     links: [
-      { href: "/docs", label: "Documentation" },
-      { href: "/docs#getting-started", label: "Getting started" },
+      { href: "/dashboard/lessons", label: "Lessons" },
+      { href: "/dashboard/labs", label: "Labs" },
+      { href: "/docs", label: "Guide" },
       { href: "/docs#glossary", label: "Glossary" },
-      { href: "/docs#faq", label: "FAQ" },
     ],
   },
   {
-    title: "Company",
+    title: "Papertide",
     links: [
       { href: "/about", label: "About" },
       { href: "/contact", label: "Contact" },
       { href: "/privacy", label: "Privacy" },
       { href: "/terms", label: "Terms" },
+      { href: repoUrl, label: "Source code" },
     ],
   },
 ];
 
 export function SiteFooter() {
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end end"] });
-  const y = useTransform(scrollYProgress, [0, 1], ["40%", "0%"]);
-  const opacity = useTransform(scrollYProgress, [0, 1], [0, 1]);
-
   return (
-    <footer ref={ref} className="relative overflow-hidden border-t border-border">
-      <div className="mx-auto max-w-6xl px-6 pt-20">
-        <div className="grid gap-12 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-          <div className="space-y-4">
-            <LogoMark size={36} />
-            <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
-              A free practice ground for your money skills. Learn the market with virtual cash, then invest for real
-              with confidence.
-            </p>
-            <p className="text-xs text-muted-foreground/70">
-              Educational simulator only. Nothing here is investment advice.
-            </p>
-          </div>
-          {columns.map((c) => (
-            <div key={c.title}>
-              <h3 className="eyebrow mb-5">{c.title}</h3>
-              <ul className="space-y-3">
-                {c.links.map((l) => (
-                  <li key={l.href}>
-                    <Link
-                      href={l.href}
-                      className="group inline-flex items-center text-sm text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                      <span className="mr-0 h-px w-0 bg-foreground transition-all duration-300 group-hover:mr-2 group-hover:w-3" />
-                      {l.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+    <footer className="on-deep bg-deep text-on-deep">
+      <div className="site-width grid gap-x-8 gap-y-12 pb-10 pt-16 sm:grid-cols-3 lg:grid-cols-[1.7fr_1fr_1fr_1fr] lg:pt-20">
+        <div className="sm:col-span-3 lg:col-span-1">
+          <LogoMark size={52} />
+          <p className="mt-6 max-w-[19rem] text-[1.05rem] leading-relaxed text-soft-deep">A practice account for the stock market. Free, and open source.</p>
         </div>
-
-        <div className="mt-16 flex flex-col items-start justify-between gap-4 border-t border-border py-6 text-xs text-muted-foreground sm:flex-row sm:items-center">
-          <span>© {new Date().getFullYear()} LearnVestX. Built in India.</span>
-          <a
-            href="https://github.com/shubhwade/learnvestx"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="transition-colors hover:text-foreground"
-          >
-            Open source under the MIT license
-          </a>
-        </div>
+        {columns.map((column) => (
+          <nav key={column.title} aria-label={column.title}>
+            <h2 className="text-[15px] font-medium tracking-normal">{column.title}</h2>
+            <ul className="mt-3">
+              {column.links.map((link) => (
+                <li key={link.href}><Link href={link.href} className="inline-block py-1.5 text-soft-deep underline-offset-4 transition-colors hover:text-on-deep hover:underline">{link.label}</Link></li>
+              ))}
+            </ul>
+          </nav>
+        ))}
       </div>
-
-      <motion.div
-        style={{ y, opacity }}
-        aria-hidden
-        className="pointer-events-none select-none whitespace-nowrap text-center font-semibold leading-[0.78] tracking-[-0.07em] text-foreground/[0.06] text-[23vw]"
-      >
-        LearnVestX
-      </motion.div>
+      <div className="site-width pb-10">
+        <p className="border-t border-line-deep pt-6 text-sm leading-relaxed text-soft-deep">
+          Prices in Papertide are simulated, and the companies are not involved. It teaches investing and does not give investment advice.
+        </p>
+      </div>
     </footer>
   );
 }

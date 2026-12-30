@@ -1,98 +1,21 @@
-"use client";
-
-import { motion } from "framer-motion";
-import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { cn } from "@/lib/utils";
 
-/**
- * LearnVestX mark.
- *
- * The "X" is two strokes crossing:
- *  - a bold rising arrow  → growth, the upside you learn to capture
- *  - a faint falling line → risk, the downside you learn to respect
- * The falling stroke passes *behind* the rising one (gap at the crossing),
- * so growth always sits on top of risk. Learn the downside, ride the upside.
- */
-export const LOGO_PATHS = {
-  rise: "M9 23 L23 9",
-  arrow: "M15.5 9 H23 V16.5",
-  fallA: "M9 9 L13.4 13.4",
-  fallB: "M18.6 18.6 L23 23",
-};
+/** One line that rises like a wave, curls over and becomes a P. */
+export const MARK_PATH = "M11 62V28A22.5 22.5 0 1 1 33.5 50.5C25.5 50.5 21.5 45 21.5 39.5 21.5 33 26 29 31 29 35 29 37.5 31.5 37.5 34.5";
 
-type MarkProps = {
-  size?: number;
-  className?: string;
-  /** Draw strokes in on mount. */
-  animated?: boolean;
-  /** Render as a filled tile (paper bg, ink glyph) instead of a bare glyph. */
-  tile?: boolean;
-};
-
-export function LogoMark({ size = 32, className, animated = false, tile = true }: MarkProps) {
-  const reduce = useReducedMotion();
-  const draw = animated && !reduce;
-  const ease = [0.65, 0, 0.35, 1] as const;
-
-  const stroke = (d: string, delay: number, width: number, opacity = 1) =>
-    draw ? (
-      <motion.path
-        d={d}
-        strokeWidth={width}
-        strokeOpacity={opacity}
-        initial={{ pathLength: 0 }}
-        animate={{ pathLength: 1 }}
-        transition={{ duration: 0.7, delay, ease }}
-      />
-    ) : (
-      <path d={d} strokeWidth={width} strokeOpacity={opacity} />
-    );
-
+export function LogoMark({ size = 28, className }: { size?: number; className?: string }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 32 32"
-      fill="none"
-      aria-hidden="true"
-      className={cn("shrink-0", className)}
-    >
-      {tile && <rect width="32" height="32" rx="9" className="fill-foreground" />}
-      <g
-        className={tile ? "stroke-background" : "stroke-current"}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      >
-        {stroke(LOGO_PATHS.fallA, 0.05, 2.2, 0.45)}
-        {stroke(LOGO_PATHS.fallB, 0.2, 2.2, 0.45)}
-        {stroke(LOGO_PATHS.rise, 0.35, 3.2)}
-        {stroke(LOGO_PATHS.arrow, 0.75, 3.2)}
-      </g>
+    <svg width={size} height={size} viewBox="0 0 64 64" className={className} aria-hidden fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round">
+      <path d={MARK_PATH} />
     </svg>
   );
 }
 
-export function Logo({
-  className,
-  size = 28,
-  animated = false,
-  showWordmark = true,
-}: {
-  className?: string;
-  size?: number;
-  animated?: boolean;
-  showWordmark?: boolean;
-}) {
+export function Logo({ size = 28, className }: { size?: number; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <LogoMark size={size} animated={animated} />
-      {showWordmark && (
-        <span className="text-[17px] font-semibold tracking-[-0.03em] text-foreground">
-          LearnVest<span className="text-muted-foreground">X</span>
-        </span>
-      )}
-      {!showWordmark && <span className="sr-only">LearnVestX</span>}
+    <span className={cn("inline-flex items-center gap-2", className)}>
+      <LogoMark size={size} />
+      <span className="text-[21px] font-semibold leading-none tracking-[-0.04em]">Papertide</span>
     </span>
   );
 }

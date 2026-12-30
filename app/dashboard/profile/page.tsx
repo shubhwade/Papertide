@@ -1,117 +1,41 @@
 "use client";
 
-import { useAuth } from "@/lib/auth-context";
+import Link from "next/link";
+import { Figures, Loading, PageHead, Section } from "@/components/app/parts";
 import { useApi } from "@/hooks/use-api";
 import { api } from "@/lib/api";
-import { formatINR } from "@/lib/format";
-import Link from "next/link";
-import { User, Mail, Wallet, Trophy, Award, LogOut } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
+import { formatDate, formatWholeINR } from "@/lib/format";
 
 export default function ProfilePage() {
   const { user, logout } = useAuth();
-  const { data: certificates = [], loading } = useApi("certificates", api.certificates);
+  const { data } = useApi("dashboard", api.dashboard);
+  const { data: certificates } = useApi("certificates", api.certificates);
+  if (!user) return <Loading />;
 
-  if (!user) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="w-8 h-8 border-2 border-border/40 border-t-white rounded-full animate-spin" />
-      </div>
-    );
-  }
+  const rows = [
+    ["Name", user.name || "Not set"],
+    ["Email", user.email],
+    ["Member since", data ? formatDate(data.user.memberSince) : "…"],
+  ];
 
   return (
-    <div className="space-y-8 font-sans">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-muted-foreground">Account</p>
-          <h1 className="mt-2 text-4xl font-bold font-display tracking-tight text-foreground">Profile</h1>
-        </div>
-        <button
-          onClick={logout}
-          className="btn-secondary px-4 py-2 flex items-center gap-2 text-muted-foreground hover:text-foreground"
-        >
-          <LogOut className="w-4 h-4" />
-          Logout
-        </button>
-      </div>
-
-      {/* User Info Cards */}
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="p-6 rounded-2xl border border-border/40 bg-card">
-          <h3 className="mb-4 text-lg font-semibold font-display tracking-tight text-foreground">Account Details</h3>
-          <div className="space-y-4">
-            <div className="flex items-center gap-3">
-              <User className="w-5 h-5 text-muted-foreground" />
-              <div>
-                <p className="text-sm text-muted-foreground">Name</p>
-                <p className="font-medium text-foreground">{user.name || "Not set"}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <Mail className="w-5 h-5 text-muted-foreground" />
-              <div>
-                <p className="text-sm text-muted-foreground">Email</p>
-                <p className="font-medium text-foreground">{user.email}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="p-6 rounded-2xl border border-border/40 bg-card">
-          <h3 className="mb-4 text-lg font-semibold font-display tracking-tight text-foreground">Stats</h3>
-          <div className="space-y-4">
-            <div className="flex items-start gap-3">
-              <Trophy className="w-5 h-5 text-foreground shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm text-muted-foreground">Total Points</p>
-                <p className="font-semibold text-foreground font-mono">{user.totalPoints.toLocaleString()}</p>
-                <p className="text-xs text-muted-foreground/80 mt-1">From lessons, quizzes and challenges.</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <Wallet className="w-5 h-5 text-success shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm text-muted-foreground">Virtual Balance</p>
-                <p className="font-semibold text-foreground font-mono">{formatINR(user.virtualBalance)}</p>
-                <p className="text-xs text-muted-foreground/80 mt-1">Practice money. It isn't real and can't be withdrawn.</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <Award className="w-5 h-5 text-foreground shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm text-muted-foreground">Certificates</p>
-                <p className="font-semibold text-foreground font-mono">{loading ? '...' : certificates.length}</p>
-                <p className="text-xs text-muted-foreground/80 mt-1">One for each quiz you pass.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Certificates */}
-      {certificates.length > 0 && (
-        <div className="overflow-hidden rounded-2xl border border-border/40 bg-card">
-          <div className="p-6 border-b border-border/40">
-            <h2 className="text-xl font-semibold font-display tracking-tight text-foreground">Your Certificates</h2>
-            <p className="mt-1 text-sm text-muted-foreground font-mono">{certificates.length} earned</p>
-          </div>
-          <div className="divide-y divide-border/40">
-            {certificates.map((cert) => (
-              <div key={cert.id} className="px-6 py-4 flex items-center justify-between hover:bg-background/40 transition-colors">
-                <div>
-                  <p className="font-medium text-foreground">{cert.name}</p>
-                  <p className="text-sm text-muted-foreground font-mono">
-                    {new Date(cert.dateIssued).toLocaleDateString()} • {cert.certificateId}
-                  </p>
-                </div>
-                <Link href={`/certificates/${cert.certificateId}`} className="btn-secondary px-3 py-1.5 text-xs text-foreground">
-                  View Certificate
-                </Link>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
+    <>
+      <PageHead title={user.name || "Profile"} action={<button onClick={logout} className="btn-line">Log out</button>} />
+      <Figures items={[
+        { label: "Points", value: user.totalPoints.toLocaleString("en-IN"), note: "From lessons, quizzes and challenges" },
+        { label: "Lessons", value: data ? `${data.stats.lessonsCompleted} of 30` : "…", note: <Link href="/dashboard/lessons" className="link">Carry on reading</Link> },
+        { label: "Certificates", value: certificates ? certificates.length : "…", note: <Link href="/dashboard/certificates" className="link">See them all</Link> },
+        { label: "Cash", value: formatWholeINR(user.virtualBalance), note: "Practice money. It can't be withdrawn." },
+      ]} />
+      <Section title="Account" className="max-w-2xl">
+        <dl>
+          {rows.map(([name, value]) => (
+            <div key={name} className="grid grid-cols-[9rem_1fr] gap-6 border-t border-line py-4"><dt className="text-soft">{name}</dt><dd className="break-words font-medium">{value}</dd></div>
+          ))}
+        </dl>
+        <p className="mt-5 text-[15px] leading-relaxed text-soft">Your name and scores can appear on the leaderboard. To correct or delete your data, <Link href="/contact" className="link">write to us</Link>.</p>
+      </Section>
+    </>
   );
 }

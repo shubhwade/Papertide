@@ -1,82 +1,57 @@
-import {
-  Award,
-  BookOpen,
-  Bot,
-  Briefcase,
-  Calculator,
-  HelpCircle,
-  Home,
-  LayoutGrid,
-  LineChart,
-  Medal,
-  PieChart,
-  Search,
-  Trophy,
-  User,
-  type LucideIcon,
-} from "lucide-react";
+import { STOCKS } from "@/lib/market";
 
-export type NavItem = {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-  /** One-line explanation shown in the command palette. */
-  hint: string;
-};
+export type NavItem = { href: string; label: string; /** One line shown in search. */ hint: string };
 
-export const navGroups: { title: string; items: NavItem[] }[] = [
+export const navGroups: { title: string | null; items: NavItem[] }[] = [
   {
-    title: "Home",
-    items: [{ href: "/dashboard", label: "Overview", icon: Home, hint: "Your balance, progress and next steps" }],
+    title: null,
+    items: [{ href: "/dashboard", label: "Overview", hint: "Your account, its risk and your next step" }],
   },
   {
     title: "Invest",
     items: [
-      { href: "/dashboard/stocks", label: "Trade stocks", icon: LineChart, hint: "Buy and sell with virtual money" },
-      { href: "/dashboard/portfolio", label: "Portfolio", icon: Briefcase, hint: "Holdings, P&L and history" },
-      { href: "/dashboard/sip", label: "SIP simulator", icon: Calculator, hint: "See how monthly investing grows" },
-      { href: "/dashboard/funds", label: "Compare funds", icon: PieChart, hint: "Compare SIP plans side by side" },
+      { href: "/dashboard/stocks", label: "Market", hint: "All 24 stocks, with risk and return" },
+      { href: "/dashboard/portfolio", label: "Portfolio", hint: "Holdings, where the risk comes from, stress tests" },
+      { href: "/dashboard/sip", label: "SIP planner", hint: "The range of outcomes for monthly investing" },
+      { href: "/dashboard/funds", label: "Compare plans", hint: "What fees and returns do to different plans" },
     ],
   },
   {
     title: "Learn",
     items: [
-      { href: "/dashboard/lessons", label: "Lessons", icon: BookOpen, hint: "30 short lessons" },
-      { href: "/dashboard/quiz", label: "Quizzes", icon: HelpCircle, hint: "Test what you learned" },
-      { href: "/dashboard/ai", label: "AI Copilot", icon: Bot, hint: "Ask any money question" },
+      { href: "/dashboard/lessons", label: "Lessons", hint: "30 lessons from first share to options" },
+      { href: "/dashboard/labs", label: "Labs", hint: "Working models: DCF, bonds, options and more" },
+      { href: "/dashboard/quiz", label: "Quizzes", hint: "Check what you learned" },
+      { href: "/dashboard/ai", label: "Copilot", hint: "Ask about investing or your portfolio" },
     ],
   },
   {
     title: "Progress",
     items: [
-      { href: "/dashboard/challenges", label: "Challenges", icon: Trophy, hint: "Missions that earn points" },
-      { href: "/dashboard/leaderboard", label: "Leaderboard", icon: Medal, hint: "See how you rank" },
-      { href: "/dashboard/certificates", label: "Certificates", icon: Award, hint: "Your certificates and outside courses" },
+      { href: "/dashboard/challenges", label: "Challenges", hint: "Goals that earn points" },
+      { href: "/dashboard/leaderboard", label: "Leaderboard", hint: "See how you rank" },
+      { href: "/dashboard/certificates", label: "Certificates", hint: "Yours, and courses elsewhere" },
     ],
   },
 ];
 
 export const accountItems: NavItem[] = [
-  { href: "/dashboard/profile", label: "Profile", icon: User, hint: "Your account and stats" },
-  { href: "/docs", label: "Help & docs", icon: LayoutGrid, hint: "Guides for every feature" },
+  { href: "/dashboard/profile", label: "Profile", hint: "Your account and progress" },
+  { href: "/docs", label: "Help", hint: "Guides and a glossary" },
 ];
 
-export const extraCommands: NavItem[] = [
-  { href: "/dashboard/stocks/search", label: "Search stocks", icon: Search, hint: "Find a company to trade" },
-  { href: "/docs#getting-started", label: "Getting started guide", icon: LayoutGrid, hint: "A step-by-step path for beginners" },
-  { href: "/docs#glossary", label: "Glossary", icon: BookOpen, hint: "Finance words explained simply" },
+export const searchItems: NavItem[] = [
+  ...navGroups.flatMap((group) => group.items),
+  ...accountItems,
+  { href: "/docs#glossary", label: "Glossary", hint: "Finance words in plain English" },
+  ...STOCKS.map((stock) => ({
+    href: `/dashboard/stocks/${stock.symbol}`,
+    label: stock.symbol,
+    hint: `${stock.name}, ${stock.sector}`,
+  })),
 ];
-
-export const allNavItems = [...navGroups.flatMap((g) => g.items), ...accountItems];
 
 export function isActive(pathname: string, href: string) {
-  if (href === "/dashboard") return pathname === "/dashboard";
-  return pathname === href || pathname.startsWith(href + "/");
-}
-
-export function titleFor(pathname: string) {
-  const match = [...allNavItems, ...extraCommands]
-    .filter((i) => isActive(pathname, i.href))
-    .sort((a, b) => b.href.length - a.href.length)[0];
-  return match?.label ?? "Overview";
+  if (href === "/dashboard") return pathname === href;
+  return pathname === href || pathname.startsWith(`${href}/`);
 }

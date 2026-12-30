@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { LogoMark } from "@/components/brand/logo";
+import { Logo } from "@/components/brand/logo";
 import { PrintButton } from "@/components/certificates/print-button";
 import { prisma } from "@/lib/prisma";
 
@@ -25,27 +25,24 @@ export default async function CertificatePage({ params }: Props) {
   if (!certificate) notFound();
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-8 p-6">
-      <article className="w-full max-w-3xl rounded-3xl border border-border bg-card p-8 text-center sm:p-14">
-        <div className="mx-auto mb-8 w-fit">
-          <LogoMark size={56} />
+    <main className="mx-auto flex min-h-screen max-w-5xl flex-col justify-center gap-8 p-5 sm:p-10">
+      <article className="relative isolate overflow-hidden border border-ink/80 bg-ground">
+        <div className="on-deep bg-hero px-7 py-8 text-on-hero [print-color-adjust:exact] sm:px-14 sm:py-10">
+          <Logo size={36} />
         </div>
-        <p className="eyebrow">Certificate of completion</p>
-        <p className="mt-8 text-muted-foreground">This certifies that</p>
-        <h1 className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">
-          {certificate.user.name || "A LearnVestX learner"}
-        </h1>
-        <p className="mt-6 text-muted-foreground">passed</p>
-        <p className="mt-2 text-2xl font-medium">{certificate.name}</p>
-        <p className="mt-8 text-sm text-muted-foreground">
-          {certificate.dateIssued.toLocaleDateString("en-IN", { dateStyle: "long", timeZone: "Asia/Kolkata" })}
-        </p>
-        <p className="mt-2 break-all font-mono text-xs text-muted-foreground">{certificate.certificateId}</p>
-        <p className="mt-8 text-xs text-muted-foreground">
-          LearnVestX is an educational simulator. This is not a professional qualification.
-        </p>
+        <div className="px-7 pb-10 pt-12 sm:px-14 sm:pb-14 sm:pt-20">
+          <h1 className="text-[clamp(2.4rem,7vw,5rem)] font-semibold leading-[0.98] tracking-[-0.055em]">{certificate.user.name || "A Papertide learner"}</h1>
+          <p className="mt-6 max-w-xl text-[1.25rem] leading-relaxed text-soft">
+            passed the quiz <span className="font-medium text-ink">{certificate.name.replace(/ Quiz$/, "")}</span>
+          </p>
+          <dl className="mt-16 grid gap-6 border-t border-ink/80 pt-5 text-[15px] sm:grid-cols-[1fr_2fr]">
+            <div><dt className="text-soft">Date</dt><dd className="mt-1 font-medium">{certificate.dateIssued.toLocaleDateString("en-IN", { dateStyle: "long", timeZone: "Asia/Kolkata" })}</dd></div>
+            <div><dt className="text-soft">Certificate number</dt><dd className="mt-1 break-all font-medium tabular-nums">{certificate.certificateId}</dd></div>
+          </dl>
+          <p className="mt-8 text-sm leading-relaxed text-soft">Papertide is a teaching simulator. This shows that a quiz was passed and is not a professional qualification.</p>
+        </div>
       </article>
-      <PrintButton />
+      <div><PrintButton /></div>
     </main>
   );
 }

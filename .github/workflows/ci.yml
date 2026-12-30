@@ -41,7 +41,7 @@ jobs:
         image: postgres:16
         env:
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: learnvestx
+          POSTGRES_DB: papertide
         ports: ["5432:5432"]
         options: >-
           --health-cmd pg_isready
@@ -50,7 +50,7 @@ jobs:
           --health-retries 10
     env:
       # Values for this throwaway job only.
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/learnvestx
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/papertide
       JWT_SECRET: ci-access
       JWT_REFRESH_SECRET: ci-refresh
       NEXTAUTH_SECRET: ci-nextauth

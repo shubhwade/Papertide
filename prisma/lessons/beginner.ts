@@ -21,9 +21,7 @@ In India, secondary market equity transactions primarily take place on two leadi
 The entire Indian capital market is regulated by the **Securities and Exchange Board of India (SEBI)**, established under the SEBI Act of 1992. SEBI's primary mandate is to protect the interests of retail investors, regulate the operations of stock exchanges and intermediaries, prevent market manipulation, and foster transparent price discovery.
 
 ## Market Timings
-The regular equity trading sessions on both the NSE and BSE run from **9:15 AM to 3:30 PM**, Monday through Friday. A pre-open session takes place from 9:00 AM to 9:15 AM to determine opening prices through order matching.
-
-**Reading Time: 15 minutes**`,
+The regular equity trading sessions on both the NSE and BSE run from **9:15 AM to 3:30 PM**, Monday through Friday. A pre-open session takes place from 9:00 AM to 9:15 AM to determine opening prices through order matching.`,
         infographicURL: null
     },
     {
@@ -41,18 +39,16 @@ A stock or share represents a fractional unit of ownership in a corporation. By 
 Market Capitalization (Market Cap) represents the total market value of a company's outstanding shares.
 $$\\text{Market Cap} = \\text{Current Share Price} \\times \\text{Total Outstanding Shares}$$
 
-In India, SEBI classifies listed companies into three categories based on market cap:
-- **Large-Cap:** Typically the top 100 companies by market cap (exceeding ₹20,000 Crore). Examples include Reliance Industries, TCS, and HDFC Bank. They offer stability and steady, moderate returns.
-- **Mid-Cap:** Companies ranked from 101 to 250 by market cap (between ₹5,000 Crore and ₹20,000 Crore). They offer a balance of growth potential and moderate volatility.
-- **Small-Cap:** Companies ranked 251st and below (under ₹5,000 Crore). They possess high growth potential but carry significant business and volatility risks.
+In India, SEBI classifies listed companies into three categories by rank, not by a fixed rupee amount. The list is refreshed twice a year:
+- **Large-Cap:** The top 100 companies by market cap. Examples include Reliance Industries, TCS, and HDFC Bank. They offer stability and steady, moderate returns.
+- **Mid-Cap:** Companies ranked from 101 to 250 by market cap. They offer a balance of growth potential and moderate volatility.
+- **Small-Cap:** Companies ranked 251st and below. They possess high growth potential but carry significant business and volatility risks.
 
 ## Methods of Wealth Creation
 Investors generate returns from shares in three ways:
 1. **Capital Appreciation:** The increase in the market price of the share over time (e.g., buying a share at ₹100 and selling it later at ₹180).
 2. **Dividends:** Direct payouts of corporate profits distributed to shareholders on a per-share basis.
-3. **Bonus Shares:** Free additional shares issued by the company to its existing shareholders in proportion to their current holdings.
-
-**Reading Time: 15 minutes**`,
+3. **Bonus Shares:** Free additional shares issued by the company to its existing shareholders in proportion to their current holdings.`,
         infographicURL: null
     },
     {
@@ -76,9 +72,7 @@ When executing transactions, you can place several order types:
 ## Clearing and Transaction Charges
 - **T+1 Settlement Cycle:** India operates on a T+1 (Trade Day + 1 business day) settlement cycle. If you buy shares on Monday, they will be credited to your Demat account on Tuesday. If you sell, the funds become fully withdrawable on Tuesday.
 - **Securities Transaction Tax (STT):** A mandatory direct tax levied by the Government of India on all transactions. For delivery equity trades, STT is **0.1% on the buy** transaction value and 0.1% on the sell transaction value.
-- **Brokerage and Exchange Fees:** Brokers charge nominal brokerage fees. Many discount brokers charge ₹0 for delivery equity trades and flat rates (e.g., ₹20) for intraday orders. Total transaction friction typically ranges between 0.1% and 0.15% of the turnover.
-
-**Reading Time: 15 minutes**`,
+- **Brokerage and Exchange Fees:** Brokers charge nominal brokerage fees. Many discount brokers charge ₹0 for delivery equity trades and flat rates (e.g., ₹20) for intraday orders. Total transaction friction typically ranges between 0.1% and 0.15% of the turnover.`,
         infographicURL: null
     },
     {
@@ -105,12 +99,10 @@ A stock quote provides a snapshot of a security's current market activity, key t
 The **Price-to-Earnings (P/E) Ratio** is a basic valuation multiple measuring how much investors are willing to pay per rupee of a company's earnings.
 $$\\text{P/E Ratio} = \\frac{\\text{Current Share Price}}{\\text{Earnings Per Share (EPS)}}$$
 
-As a general guideline:
+As a rough guide, always compared with similar companies:
 - **P/E < 15:** The stock is potentially undervalued or cheap relative to its earnings (or the company is facing structural challenges).
-- **P/E 15 - 25:** The stock is trading at a fair market valuation.
-- **P/E > 25:** The stock is trading at a premium, indicating that investors expect high future earnings growth (or the stock is overvalued).
-
-**Reading Time: 15 minutes**`,
+- **P/E 15 - 25:** Around the middle of the usual range for large companies.
+- **P/E > 25:** The stock is trading at a premium, indicating that investors expect high future earnings growth (or the stock is overvalued).`,
         infographicURL: null
     },
     {
@@ -129,16 +121,16 @@ The primary law of investing is that risk and return are directly correlated. To
 ## The Risk-Return Pyramid
 - **Low Risk / Low Return (3% - 7% p.a.):** Bank Fixed Deposits (FDs), Public Provident Fund (PPF), and Treasury Bills.
 - **Medium Risk / Moderate Return (7% - 12% p.a.):** Corporate Debt, Balanced Mutual Funds, and Large-Cap Stocks.
-- **High Risk / High Return (12% - 20%+ p.a.):** Small-Cap Stocks, Sectoral Mutual Funds, and Derivatives (F&O).
+- **High Risk / High Return (12% - 20%+ p.a.):** Small-Cap Stocks and Sectoral Mutual Funds.
+
+These are long-run averages, and any single year can be far worse. Derivatives (F&O) are not on the pyramid because they have no expected return of their own: one trader's gain is another's loss, before costs.
 
 ## Asset Allocation Checklist
 Before deploying capital into high-risk equity markets:
 1. **Emergency Fund:** Secure 6 months of living expenses in liquid accounts.
 2. **Health Insurance:** Obtain comprehensive health cover for yourself and your family.
 3. **Term Life Insurance:** Buy pure term life insurance to protect your dependents.
-4. **Equity Deployment:** Only invest surplus capital that you do not need for the next 3 to 5 years.
-
-**Reading Time: 15 minutes**`,
+4. **Equity Deployment:** Only invest surplus capital that you do not need for the next 3 to 5 years.`,
         infographicURL: null
     },
     {
@@ -166,9 +158,7 @@ $$\\text{NAV} = \\frac{\\text{Total Assets} - \\text{Total Liabilities}}{\\text{
 ## Direct vs. Regular Plans
 Every mutual fund scheme is offered in two plans:
 - **Direct Plan:** You buy directly from the Asset Management Company (AMC). No distributor commissions are paid. This results in a lower Expense Ratio and translates to 0.5% to 1.5% higher annual compounding returns.
-- **Regular Plan:** Bought through an agent or distributor. Commissions are paid from your investment pool, resulting in a higher Expense Ratio.
-
-**Reading Time: 15 minutes**`,
+- **Regular Plan:** Bought through an agent or distributor. Commissions are paid from your investment pool, resulting in a higher Expense Ratio.`,
         infographicURL: null
     },
     {
@@ -190,9 +180,7 @@ An **ETF** is similar to an index fund in that it tracks a benchmark, but it is 
 - **Differences from Index Funds:**
   - **Intraday Trading:** Index fund transactions are settled at the closing NAV. ETFs can be bought and sold at any time during market hours at fluctuating market prices.
   - **Requires a Demat and Trading Account:** ETFs must be purchased through a broker, whereas index funds can be bought directly from the AMC.
-  - **Pricing Mechanics:** ETFs are subject to brokerages and need sufficient exchange liquidity (trading volume) to avoid bid-ask spreads.
-
-**Reading Time: 15 minutes**`,
+  - **Pricing Mechanics:** ETFs are subject to brokerages and need sufficient exchange liquidity (trading volume) to avoid bid-ask spreads.`,
         infographicURL: null
     },
     {
@@ -212,9 +200,7 @@ A bond is a debt instrument where an investor loans money to an entity (a govern
 - **Maturity Date:** The date on which the issuer must repay the principal face value to the bondholder.
 
 ## Role of Debt in a Portfolio
-Bonds provide fixed periodic income, preserve capital, and lower overall portfolio volatility. When equity markets experience downward cycles, fixed-income holdings act as a stabilizer.
-
-**Reading Time: 15 minutes**`,
+Bonds provide fixed periodic income, preserve capital, and lower overall portfolio volatility. When equity markets experience downward cycles, fixed-income holdings act as a stabilizer.`,
         infographicURL: null
     },
     {
@@ -226,18 +212,16 @@ A Systematic Investment Plan (SIP) is an investment methodology that allows you 
 
 ## Core Advantages of SIP
 1. **Rupee Cost Averaging:** When market prices fall, your fixed investment amount buys more mutual fund units. When prices rise, it buys fewer units. Over the long term, this averages out your acquisition cost per unit, eliminating the need to time the market.
-2. **Disciplined Savings:** Automating your monthly investments through an ECS mandate ensures that you invest consistently before discretionary spending.
+2. **Disciplined Savings:** Automating your monthly investments through a bank auto-pay mandate ensures that you invest consistently before discretionary spending.
 3. **Power of Compounding:** Small, regular investments accumulate and grow exponentially over time.
 
 ## Compounding Example
 *Example:* Investing ₹5,000 monthly in an equity fund yielding an average annual return of 12% p.a.:
 - **Over 10 Years:** Total invested is ₹6 Lakhs. Maturity value is ~₹11.6 Lakhs.
-- **Over 20 Years:** Total invested is ₹12 Lakhs. Maturity value grows to ~₹49.9 Lakhs.
+- **Over 20 Years:** Total invested is ₹12 Lakhs. Maturity value grows to ~₹50 Lakhs.
 - **Over 30 Years:** Total invested is ₹18 Lakhs. Maturity value grows to ~₹1.76 Crore.
 
-The longer you stay invested, the more your accumulated returns generate their own returns.
-
-**Reading Time: 15 minutes**`,
+The longer you stay invested, the more your accumulated returns generate their own returns.`,
         infographicURL: null
     },
     {
@@ -254,7 +238,7 @@ An emergency fund is a cash reserve set aside for unexpected life events, such a
 
 ## SMART Financial Goals
 Investments must align with specific, time-bound objectives:
-- **S**specific: Clearly define what you are saving for (e.g., "Child's Higher Education" instead of "Buying something").
+- **S**pecific: Clearly define what you are saving for (e.g., "Child's Higher Education" instead of "Buying something").
 - **M**easurable: Quantify the capital required (e.g., "₹15 Lakhs in today's cost").
 - **A**chievable: Align the target with your monthly savings capacity.
 - **R**elevant: Ensure the goal fits your life milestones.
@@ -263,9 +247,7 @@ Investments must align with specific, time-bound objectives:
 ## Sample Financial Goals Map
 - **Short-Term (< 2 Years):** Building an emergency fund, planning a vacation. Use highly safe instruments like Liquid Funds or Bank FDs.
 - **Medium-Term (2 to 5 Years):** Accumulating a house down payment. Use Conservative Hybrid Funds or Arbitrage Funds.
-- **Long-Term (> 5 Years):** Retirement planning, child's education. Use Equity Mutual Funds or Index Funds to beat inflation.
-
-**Reading Time: 15 minutes**`,
+- **Long-Term (> 5 Years):** Retirement planning, child's education. Use Equity Mutual Funds or Index Funds to beat inflation.`,
         infographicURL: null
     }
 ];

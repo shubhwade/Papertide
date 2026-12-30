@@ -1,236 +1,124 @@
 "use client";
 
-import { useState } from "react";
-import { useParams } from "next/navigation";
+import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useParams } from "next/navigation";
+import { Check, X } from "lucide-react";
+import { Loading, Problem } from "@/components/app/parts";
 import { useApi } from "@/hooks/use-api";
 import { api, type QuizResult } from "@/lib/api";
-import { ArrowLeft, CheckCircle, XCircle, Trophy, Clock, BookOpen } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
+import { titleCase } from "@/lib/format";
+import { shuffled } from "@/lib/shuffle";
+import { cn } from "@/lib/utils";
 
-export default function QuizTakePage() {
-    const params = useParams();
-    const quizId = parseInt(params.id as string);
+export default function QuizPage() {
+  const id = Number(useParams<{ id: string }>().id);
+  const { data: quiz, error: loadError, loading, reload } = useApi(`quiz:${id}`, () => api.quiz.get(id));
+  const [chosen, setChosen] = useState<Record<number, number>>({});
+  const [result, setResult] = useState<QuizResult | null>(null);
+  const [round, setRound] = useState(0);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const { refreshUser } = useAuth();
 
-    const { data: quiz, loading } = useApi(`quiz:${quizId}`, () => api.quiz.get(quizId));
-    const [selected, setSelected] = useState<Record<number, number>>({});
-    const [submitting, setSubmitting] = useState(false);
-    const [error, setError] = useState("");
-    const [result, setResult] = useState<QuizResult | null>(null);
-    const submitted = result !== null;
+  // A new order each round, so the answer can't be learned by its place.
+  const questions = useMemo(
+    () => quiz?.questions.map((q) => ({ ...q, options: shuffled(q.options, q.id * 31 + round) })) ?? [],
+    [quiz, round]
+  );
 
-    const handleSubmit = async () => {
-        if (!quiz) return;
+  if (loading) return <Loading />;
+  if (!quiz) return <Problem message={loadError} retry={reload} />;
 
-        setSubmitting(true);
-        setError("");
-        try {
-            setResult(await api.quiz.submit(quiz.id, selected));
-            window.scrollTo({ top: 0, behavior: "smooth" });
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Could not submit the quiz. Please try again.");
-        } finally {
-            setSubmitting(false);
-        }
-    };
+  const total = questions.length;
+  const answered = Object.keys(chosen).length;
 
-    const categoryConfig: Record<string, { color: string; bgColor: string }> = {
-        BEGINNER: { color: "text-success", bgColor: "bg-success/10" },
-        INTERMEDIATE: { color: "text-foreground", bgColor: "bg-foreground/10" },
-        ADVANCED: { color: "text-foreground", bgColor: "bg-foreground/10" }
-    };
-
-    if (loading) {
-        return (
-            <div className="space-y-8">
-                <div className="h-10 w-64 bg-card rounded animate-pulse" />
-                <div className="space-y-4">
-                    {[1, 2, 3].map((i) => (
-                        <div key={i} className="h-60 bg-card rounded-xl animate-pulse" />
-                    ))}
-                </div>
-            </div>
-        );
+  const submit = async () => {
+    setSending(true);
+    setError("");
+    try {
+      setResult(await api.quiz.submit(quiz.id, chosen));
+      void refreshUser();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Your answers were not sent. Please try again.");
+    } finally {
+      setSending(false);
     }
+  };
 
-    if (!quiz) {
-        return (
-            <div className="text-center py-20">
-                <BookOpen className="w-16 h-16 mx-auto text-muted-foreground/50 mb-4" />
-                <p className="text-muted-foreground">Quiz not found</p>
-                <Link href="/dashboard/quiz" className="text-foreground hover:underline mt-4 inline-block">
-                    ← Back to quizzes
-                </Link>
-            </div>
-        );
-    }
+  const again = () => {
+    setChosen({});
+    setResult(null);
+    setRound((r) => r + 1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
-    const config = categoryConfig[quiz.category] || categoryConfig.BEGINNER;
-    const answeredCount = Object.keys(selected).length;
-    const totalQuestions = quiz.questions.length;
+  return (
+    <div className="max-w-[46rem]">
+      <p className="text-[15px] text-soft"><Link href="/dashboard/quiz" className="link">Quizzes</Link><span className="mx-2">/</span>{titleCase(quiz.category)}</p>
+      <h1 className="mt-4 text-[2.3rem] font-semibold leading-[1.03] tracking-[-0.045em] sm:text-[3.2rem]">{quiz.title.replace(/ Quiz$/, "")}</h1>
 
-    return (
-        <div className="space-y-8 font-sans">
-            {/* Back Button */}
-            <Link
-                href="/dashboard/quiz"
-                className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
-            >
-                <ArrowLeft className="w-4 h-4" />
-                <span className="text-sm">Back to Quizzes</span>
-            </Link>
-
-            {/* Header */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <div className="flex items-center gap-3 mb-2">
-                        <span className={`text-xs font-semibold font-mono ${config.color} ${config.bgColor} px-2 py-1 rounded`}>
-                            {quiz.category}
-                        </span>
-                        {!submitted && (
-                            <span className="flex items-center gap-1 text-muted-foreground text-sm font-mono">
-                                <Clock className="w-4 h-4" />
-                                ~10 min
-                            </span>
-                        )}
-                    </div>
-                    <h1 className="text-3xl font-bold text-foreground font-display tracking-tight">{quiz.title}</h1>
-                </div>
-                <div className="flex items-center gap-4">
-                    <div className="px-4 py-2 rounded-lg bg-card border border-border/40 font-mono">
-                        <span className="text-sm text-muted-foreground">
-                            Pass: <span className="text-foreground font-semibold">{quiz.passingScore}/{totalQuestions}</span>
-                        </span>
-                    </div>
-                </div>
-            </div>
-
-            {/* Result Banner */}
-            {result && (
-                <div className={`rounded-xl border p-6 ${result.passed
-                        ? 'bg-success/10 border-success/30'
-                        : 'bg-error/10 border-error/30'
-                    }`}>
-                    <div className="flex items-center gap-4">
-                        {result.passed ? (
-                          <Trophy className="w-12 h-12 text-success" />
-                        ) : (
-                          <XCircle className="w-12 h-12 text-error" />
-                        )}
-                        <div>
-                            <h2 className={`text-xl font-bold font-display tracking-tight ${result.passed ? 'text-success' : 'text-error'}`}>
-                                {result.passed ? 'You passed!' : 'Not quite there yet'}
-                            </h2>
-                            <p className="text-muted-foreground mt-1 text-sm">
-                                {result.passed 
-                                    ? `You got ${result.score} of ${totalQuestions} right. ${result.pointsEarned ? `You earned ${result.pointsEarned} points.` : 'You already earned the points for this quiz.'}`
-                                    : `You got ${result.score} of ${totalQuestions} right and need ${quiz.passingScore}. Read the explanations below, then try again.`
-                                }
-                            </p>
-                            {result.certificateId && (
-                                <p className="text-success mt-2 font-mono text-sm">
-                                    <Link href={`/certificates/${result.certificateId}`} className="underline font-sans font-semibold">View your certificate</Link>
-                                </p>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {error && <p role="alert" className="text-error">{error}</p>}
-
-            {/* Questions */}
-            <div className="space-y-6">
-                {quiz.questions.map((q, index) => {
-                    const selectedOptionId = selected[q.id];
-                    const review = result?.review.find((r) => r.questionId === q.id);
-
-                    return (
-                        <div
-                            key={q.id}
-                            className="p-6 rounded-2xl bg-card border border-border/40"
-                        >
-                            <h3 className="text-lg font-semibold text-foreground font-display mb-4">
-                                <span className="text-muted-foreground font-mono mr-2">Q{index + 1}.</span>
-                                {q.prompt}
-                            </h3>
-
-                            <div className="space-y-3">
-                                {q.options.map((opt) => {
-                                    const isSelected = selectedOptionId === opt.id;
-                                    const isCorrect = review?.correctOptionId === opt.id;
-                                    const isWrong = submitted && isSelected && !isCorrect;
-
-                                    return (
-                                        <button
-                                            key={opt.id}
-                                            onClick={() => !submitted && setSelected(prev => ({ ...prev, [q.id]: opt.id }))}
-                                            disabled={submitted}
-                                            className={`w-full rounded border p-4 text-left transition-all flex items-center justify-between focus-visible:ring-1 focus-visible:ring-foreground/50 focus-visible:outline-none ${isCorrect
-                                                    ? 'border-success/50 bg-success/10'
-                                                    : isWrong
-                                                        ? 'border-error/50 bg-error/10'
-                                                        : isSelected
-                                                            ? 'border-primary bg-primary/10'
-                                                            : 'border-border/40 bg-background hover:border-border hover:bg-accent/40 active:scale-[0.995]'
-                                                } ${submitted ? 'cursor-default active:scale-100' : 'cursor-pointer'}`}
-                                        >
-                                            <span className={`text-sm ${isCorrect ? 'text-success font-semibold' : isWrong ? 'text-error font-semibold' : 'text-foreground'}`}>
-                                                {opt.text}
-                                            </span>
-                                            {isCorrect && <CheckCircle className="w-5 h-5 text-success" />}
-                                            {isWrong && <XCircle className="w-5 h-5 text-error" />}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-
-                            {/* Explanation */}
-                            {review?.explanation && (
-                                <div className="mt-4 p-4 rounded bg-primary/5 border border-primary/20">
-                                    <p className="text-sm text-foreground">
-                                        <span className="font-semibold font-display">Explanation:</span> {review.explanation}
-                                    </p>
-                                </div>
-                            )}
-                        </div>
-                    );
-                })}
-            </div>
-
-            {/* Footer */}
-            <div className="flex items-center justify-between py-6 border-t border-border/40 sticky bottom-0 bg-background/95 backdrop-blur-sm -mx-4 px-4">
-                <div className="text-muted-foreground font-mono text-sm">
-                    {submitted
-                        ? `Final Score: ${result?.score}/${totalQuestions}`
-                        : `Answered: ${answeredCount}/${totalQuestions}`
-                    }
-                </div>
-
-                {!submitted ? (
-                    <button
-                        onClick={handleSubmit}
-                        disabled={submitting || answeredCount < totalQuestions}
-                        className="btn-primary px-6 py-3 disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100"
-                    >
-                        {submitting ? 'Submitting...' : `Submit Quiz (${answeredCount}/${totalQuestions} answered)`}
-                    </button>
-                ) : (
-                    <div className="flex items-center gap-3">
-                        <button
-                            onClick={() => {
-                                setSelected({});
-                                setResult(null);
-                            }}
-                            className="btn-secondary px-6 py-3"
-                        >
-                            Retake Quiz
-                        </button>
-                        <Link href="/dashboard/quiz" className="btn-primary px-6 py-3">
-                                Back to Quizzes
-                            </Link>
-                    </div>
-                )}
-            </div>
+      {result ? (
+        <div role="status" className={cn("mt-8 border-l-2 pl-6", result.passed ? "border-gain" : "border-accent")}>
+          <p className="text-[2.6rem] font-semibold leading-none tracking-[-0.05em] tabular-nums">{result.score} of {total}</p>
+          <p className="mt-3 text-[17px] leading-relaxed text-soft">
+            {result.passed
+              ? `You passed.${result.pointsEarned ? ` That earned you ${result.pointsEarned} points.` : ""}`
+              : `You need ${quiz.passingScore} to pass. Read the notes below, then try again.`}
+          </p>
+          {result.certificateId && <Link href={`/certificates/${result.certificateId}`} className="link mt-3 inline-block">See your certificate</Link>}
         </div>
-    );
+      ) : (
+        <p className="mt-4 text-[17px] text-soft">{total} questions. Get {quiz.passingScore} right to pass.</p>
+      )}
+
+      <ol className="mt-12 space-y-14">
+        {questions.map((question, index) => {
+          const review = result?.review.find((item) => item.questionId === question.id);
+          return (
+            <li key={question.id} className="border-t border-ink/80 pt-5">
+              <fieldset disabled={Boolean(result)}>
+                <legend className="contents">
+                  <span className="block text-sm tabular-nums text-soft">Question {index + 1}</span>
+                  <span className="mt-1.5 block text-[1.3rem] font-semibold leading-snug tracking-[-0.025em]">{question.prompt}</span>
+                </legend>
+                <div className="mt-4">
+                  {question.options.map((option) => {
+                    const picked = chosen[question.id] === option.id;
+                    const right = review?.correctOptionId === option.id;
+                    const wrong = Boolean(review) && picked && !right;
+                    return (
+                      <label key={option.id} className={cn("flex cursor-pointer items-start gap-4 border-b border-line py-3.5 text-[17px] leading-relaxed transition-colors", !result && "hover:bg-inset", result && "cursor-default", review && !right && !wrong && "text-soft", picked && !result && "text-brand")}>
+                        <input
+                          type="radio" name={`q${question.id}`} checked={picked}
+                          onChange={() => setChosen((old) => ({ ...old, [question.id]: option.id }))}
+                          className="mt-[7px] h-4 w-4 shrink-0 accent-[rgb(var(--brand))]"
+                        />
+                        <span className={cn("flex-1", (right || (picked && !result)) && "font-medium")}>{option.text}</span>
+                        {right && <span className="flex shrink-0 items-center gap-1 text-[15px] text-gain"><Check className="h-4 w-4" aria-hidden /> Right</span>}
+                        {wrong && <span className="flex shrink-0 items-center gap-1 text-[15px] text-loss"><X className="h-4 w-4" aria-hidden /> Yours</span>}
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+              {review?.explanation && <p className="mt-4 border-l-2 border-brand pl-5 leading-relaxed text-soft">{review.explanation}</p>}
+            </li>
+          );
+        })}
+      </ol>
+
+      {error && <p role="alert" className="mt-8 text-loss">{error}</p>}
+
+      <div className={cn("z-10 mt-12 flex items-center justify-between gap-6 border-t border-ink/80 bg-ground py-4", !result && "sticky bottom-0")}>
+        {result ? (
+          <><Link href="/dashboard/quiz" className="link">All quizzes</Link><button onClick={again} className="btn-primary">{result.passed ? "Take it again" : "Try again"}</button></>
+        ) : (
+          <><span className="text-[15px] tabular-nums text-soft">{answered} of {total} answered</span><button onClick={submit} disabled={sending || answered < total} className="btn-primary">{sending ? "Checking" : "Check my answers"}</button></>
+        )}
+      </div>
+    </div>
+  );
 }

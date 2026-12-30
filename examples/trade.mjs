@@ -1,6 +1,6 @@
 // Signs up, buys a stock with virtual money and prints the portfolio.
 // Start the app first (npm run dev), then: node examples/trade.mjs
-const BASE = process.env.LEARNVESTX_URL ?? "http://localhost:3000";
+const BASE = process.env.PAPERTIDE_URL ?? "http://localhost:3000";
 let token;
 
 async function api(path, body) {

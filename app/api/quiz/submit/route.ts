@@ -47,9 +47,9 @@ export const POST = route(async (request) => {
       data: {
         userId,
         quizAttemptId: attempt.id,
-        certificateId: `LVX-${randomUUID()}`,
+        certificateId: `PT-${randomUUID()}`,
         name: quiz.title,
-        title: "LearnVestX Certificate",
+        title: "Papertide certificate",
       },
     });
     return { pointsEarned: POINTS, certificateId: certificate.certificateId };

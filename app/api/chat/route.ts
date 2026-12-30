@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
 import { z } from "zod";
+import { portfolioRisk } from "@/lib/analytics";
 import { requireUserId } from "@/lib/auth";
 import { HttpError, readBody, route } from "@/lib/http";
 import { valuePortfolio } from "@/lib/portfolio";
@@ -33,14 +34,19 @@ export const POST = route(async (request) => {
   });
   if (!user) throw new HttpError(401, "Not authenticated");
 
+  const account = valuePortfolio(user.virtualBalance, user.holdings);
+  const risk = portfolioRisk(account.holdings.map((h) => ({ symbol: h.symbol, value: h.value })), account.availableCash);
+
   try {
     const { text } = await generateText({
       model: google(process.env.GEMINI_MODEL || DEFAULT_MODEL),
-      instructions: `You are Dr. Finance, the study assistant in LearnVestX, a stock market simulator for beginners in India.
-Answer in plain English, in at most four short sentences, and use rupees (₹).
+      instructions: `You are the study assistant in Papertide, a stock market simulator for beginners in India.
+Answer in plain English, in at most four short sentences, and use rupees (₹). Never use emojis.
 Teach concepts. Never promise returns or tell the user to buy or sell a real security.
 All money and prices here are simulated. This is the user's virtual portfolio:
-${JSON.stringify(valuePortfolio(user.virtualBalance, user.holdings))}`,
+${JSON.stringify(account)}
+And this is its measured risk. Fractions are shares of 1, and riskShare is the part of the swings each stock causes:
+${JSON.stringify(risk)}`,
       messages,
       maxRetries: 1,
       abortSignal: AbortSignal.timeout(20_000),

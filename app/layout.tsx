@@ -1,41 +1,29 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Geist } from "next/font/google";
 import "./globals.css";
 import { RespectReducedMotion } from "@/components/motion/reduced-motion";
 import { AuthProvider } from "@/lib/auth-context";
 import { PHProvider } from "./providers/PostHogProvider";
 import PostHogPageView from "./providers/PostHogPageView";
 import { siteUrl } from "@/lib/site";
-import { cn } from "@/lib/utils";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-  display: "swap",
-});
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 5,
-  themeColor: "#080808",
-  colorScheme: "dark",
+  themeColor: "#1b1e9e",
+  colorScheme: "light",
 };
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "LearnVestX — Learn investing by doing",
-    template: "%s · LearnVestX",
+    default: "Papertide: learn the market on paper first",
+    template: "%s | Papertide",
   },
   description:
-    "Learn investing with ₹1,00,000 of virtual money. Bite-sized lessons, quizzes, a stock trading simulator, SIP calculator and challenges — zero risk.",
+    "A practice account for the Indian stock market. Trade with ₹1,00,000 of virtual money, see where your risk comes from, and learn with 30 lessons and eight working models.",
   keywords: [
     "stock trading simulator",
     "learn investing",
@@ -46,22 +34,22 @@ export const metadata: Metadata = {
     "paper trading India",
     "financial literacy",
   ],
-  authors: [{ name: "LearnVestX" }],
-  creator: "LearnVestX",
-  publisher: "LearnVestX",
+  authors: [{ name: "Papertide" }],
+  creator: "Papertide",
+  publisher: "Papertide",
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
     locale: "en_IN",
     url: siteUrl,
-    siteName: "LearnVestX",
-    title: "LearnVestX — Learn investing by doing",
-    description: "Practice with ₹1,00,000 of virtual money. Learn the market, risk nothing.",
+    siteName: "Papertide",
+    title: "Papertide: learn the market on paper first",
+    description: "Trade with ₹1,00,000 of virtual money, see what every move does, and learn the reason behind it.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "LearnVestX — Learn investing by doing",
-    description: "Practice with ₹1,00,000 of virtual money. Learn the market, risk nothing.",
+    title: "Papertide: learn the market on paper first",
+    description: "Trade with ₹1,00,000 of virtual money, see what every move does, and learn the reason behind it.",
   },
   manifest: "/manifest.json",
   category: "education",
@@ -69,8 +57,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={cn(inter.variable, jetbrainsMono.variable, "dark relative")}>
-      <body className="min-h-screen bg-background font-sans text-foreground antialiased">
+    <html lang="en" suppressHydrationWarning className={geist.variable}>
+      <body className="min-h-screen bg-ground font-sans text-ink antialiased">
         <PHProvider>
           {process.env.NEXT_PUBLIC_POSTHOG_KEY && <PostHogPageView />}
           <AuthProvider>

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getAllQuotes, getQuote, getStock, MAX_MOVE, STOCKS } from "@/lib/market";
+import { getAllQuotes, getQuote, getHistory, getIndexHistory, getStock, STOCKS } from "@/lib/market";
+import { correlation, returnsOf } from "@/lib/analytics";
 import { valueHolding, valuePortfolio } from "@/lib/portfolio";
 
 const NOW = Date.UTC(2026, 11, 30, 12);
@@ -11,14 +12,19 @@ test("the same stock and time always give the same price, so browser and server 
   assert.equal(getQuote("NOPE", NOW), null);
 });
 
-test("over a year prices stay near the base price, but move enough to win or lose 10%", () => {
+test("over a year prices move enough to win or lose 10%, and stay above zero", () => {
   for (const stock of STOCKS) {
-    const prices = Array.from({ length: 365 }, (_, day) => getQuote(stock.symbol, NOW + day * DAY)!.price);
-    for (const price of prices) {
-      assert.ok(Math.abs(price / stock.basePrice - 1) <= MAX_MOVE + 0.001, `${stock.symbol}: ${price}`);
-    }
+    const prices = getHistory(stock.symbol, 366, NOW).map((close) => close.price);
+    assert.ok(Math.min(...prices) > 0 && prices.every(Number.isFinite), stock.symbol);
     assert.ok(Math.max(...prices) / Math.min(...prices) > 1.1, `${stock.symbol} barely moves`);
   }
+});
+
+test("stocks move with the market, and with their own sector most of all", () => {
+  const moves = (symbol: string) => returnsOf(getHistory(symbol, 730, NOW).map((close) => close.price));
+  const index = returnsOf(getIndexHistory(730, NOW).map((close) => close.price));
+  for (const { symbol } of STOCKS) assert.ok(correlation(moves(symbol), index) > 0.2, symbol);
+  assert.ok(correlation(moves("HDFCBANK"), moves("ICICIBANK")) > correlation(moves("HDFCBANK"), moves("TCS")));
 });
 
 test("a price moves within a minute, and never jumps", () => {

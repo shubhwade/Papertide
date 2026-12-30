@@ -84,7 +84,7 @@ test("the AI Copilot sends the chat and the portfolio to Gemini, but not the ema
     assert.equal(sent.length, 1);
     assert.match(sent[0].url, /generativelanguage\.googleapis\.com.*gemini-3\.8-flash:generateContent/);
     assert.match(sent[0].body, /What is a P\/E ratio\?/);
-    assert.match(sent[0].body, /Dr\. Finance/);
+    assert.match(sent[0].body, /study assistant in Papertide/);
     assert.match(sent[0].body, /54321/);
     assert.doesNotMatch(sent[0].body, /asha@gmail/);
   } finally {

@@ -77,4 +77,4 @@ export function useToast() {
   };
 }
 
-export { dismiss };
+export { dismiss, push as toast };

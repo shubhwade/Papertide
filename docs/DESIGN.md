@@ -1,57 +1,41 @@
-# LearnVestX design system
+# Papertide design
 
-The interface is **monochrome on purpose**: ink black and warm off-white, so the content (money, progress) carries the colour. Green and red appear **only** for gains and losses.
+Papertide should feel like a good financial paper: calm, exact and quick to read. The home page says what it is in a few words. The analysis stays inside the app.
 
-## Colour tokens
+## Colour
 
-Defined as RGB channels in `app/globals.css` and exposed through Tailwind (`tailwind.config.ts`), so opacity modifiers work (`bg-card/60`).
+Tokens are RGB channels in `app/globals.css`, exposed through `tailwind.config.ts`, so `bg-ink/10` works.
 
-| Token | Hex | Use |
-| --- | --- | --- |
-| `background` | `#080808` | Page background (ink) |
-| `foreground` | `#EDEAE3` | Text, primary buttons, active states (paper) |
-| `card` | `#10100F` | Raised surfaces |
-| `muted` | `#1B1B19` | Hover fills, tracks, secondary surfaces |
-| `muted-foreground` | `#8E8C85` | Secondary text |
-| `border` | `#262623` | Hairlines |
-| `success` | `#7DD697` | Gains only |
-| `error` | `#F08074` | Losses and errors only |
+| Token | Use |
+| --- | --- |
+| `ground`, `inset` | White page, and a faint tint for hover and bands |
+| `ink`, `soft`, `line` | Text, secondary text, hairlines |
+| `brand` | Ultramarine: main buttons, links, selected things |
+| `accent` | Rose: a second voice, used little |
+| `hero`, `deep` | Full ultramarine areas: home page, sidebar, footer |
+| `c1` to `c5` | Chart series, in this order. Checked for colour blindness on white |
+| `gain`, `loss` | Money gained or lost only, always with a sign |
 
-**Rule:** never introduce blue, purple, yellow etc. If something needs emphasis, invert it (`bg-foreground text-background`).
+## Type
 
-## Typography
+Geist throughout. Large headings are tight (`-0.045em` or tighter) and short. Figures use `tabular-nums` so they don't jump. Write in sentence case.
 
-- **Inter** for everything; **JetBrains Mono** for numbers, prices and small labels.
-- Big headings use the `.display` class (tight tracking, ~0.95 line-height).
-- Small uppercase labels use `.eyebrow`.
-- Money is always `font-mono` + `tabular` so digits don't jump.
+## Layout
 
-## Components (CSS classes)
+- Separate things with space and hairlines, not with boxes. Only the order form has a frame.
+- Corners are 4px. No shadows or gradients behind content.
+- One main button on a page.
+- Every figure says what it means in a sentence beside it.
+- No emojis, and an icon only where it is clearer than a word.
 
-`btn-primary`, `btn-secondary`, `btn-ghost`, `surface`, `surface-hover`, `field`, `eyebrow`, `display`, `skeleton`, `bg-grid`, `bg-dots`, `mask-radial`, `mask-fade-x`, `grain`.
+## Charts
+
+Plain SVG in `components/charts`. One axis, thin lines, direct labels. A legend names two or more series. Say when values are simulated or assumed.
 
 ## Motion
 
-Primitives live in `components/motion/primitives.tsx`:
-
-| Primitive | Effect |
-| --- | --- |
-| `Reveal` | Fade + rise + un-blur on scroll into view |
-| `SplitText` | Word-by-word masked rise for headlines |
-| `ScrollRevealText` | Words light up as you scroll |
-| `Magnetic` | Element drifts toward the cursor |
-| `CountUp` | Number counts up when visible |
-| `SpotlightCard` | Cursor-following light + lit border |
-| `Parallax` | Scroll-linked vertical drift |
-| `useTicker` | Simulated live price |
-
-Guidelines:
-
-- Easing: `EASE = [0.16, 1, 0.3, 1]` (expo-out). Durations 0.4–1s; UI feedback ≤ 0.3s.
-- Every primitive respects `prefers-reduced-motion`.
-- Never put `filter` or `will-change: transform` on wrappers that contain `position: fixed` children (it breaks modals).
-- Smooth scrolling (Lenis) is used on public pages only, not inside the dashboard.
+Only the wave on the home page moves by itself. It stops when it is out of sight, and for anyone who asks for less motion.
 
 ## Logo
 
-`components/brand/logo.tsx`. The **X** is two strokes: a bold **rising arrow** (growth) laid over a faint **falling line** (risk) — *learn the downside, ride the upside*. Assets: `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`, `public/icon-192.png`, `public/icon-512.png`, `public/brand/`.
+One line that rises like a wave, curls over and becomes a P (`components/brand/logo.tsx`). Files are in `public/brand`. Don't outline, tilt or recolour it beyond white, ink and ultramarine.

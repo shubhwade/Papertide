@@ -17,3 +17,18 @@ export function useQuotes(): Quote[] {
   }, []);
   return quotes;
 }
+
+/** The current time to the minute, or 0 until mounted. For figures too heavy to redo every second. */
+export function useMinute(): number {
+  const [minute, setMinute] = useState(0);
+  useEffect(() => {
+    const update = () => setMinute(Math.floor(Date.now() / 60_000) * 60_000);
+    const first = setTimeout(update, 0);
+    const timer = setInterval(update, 10_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, []);
+  return minute;
+}

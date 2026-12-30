@@ -1,11 +1,5 @@
 "use client";
 
-import { Printer } from "lucide-react";
-
 export function PrintButton() {
-  return (
-    <button type="button" onClick={() => window.print()} className="btn-primary print:hidden">
-      <Printer className="h-4 w-4" /> Print or save as PDF
-    </button>
-  );
+  return <button type="button" onClick={() => window.print()} className="btn-primary print:hidden">Print or save as PDF</button>;
 }

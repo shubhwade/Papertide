@@ -1,61 +1,30 @@
-import { MarketingShell } from "@/components/site/marketing-shell";
+import type { Metadata } from "next";
 import Link from "next/link";
+import { MarketingShell } from "@/components/site/marketing-shell";
+import { PublicHead, Row } from "@/components/site/page-parts";
+import { repoUrl } from "@/lib/site";
+
+export const metadata: Metadata = { title: "About", description: "Why Papertide exists, and what it does and does not do." };
 
 export default function AboutPage() {
-    return (
-        <MarketingShell>
-
-            {/* Content */}
-            <main className="max-w-4xl mx-auto py-16 px-6">
-                <h1 className="text-4xl font-bold mb-8">About LearnVestX</h1>
-
-                <div className="space-y-8 text-foreground/70">
-                    <section>
-                        <h2 className="text-2xl font-semibold text-foreground mb-4">Our Mission</h2>
-                        <p className="leading-relaxed">
-                            LearnVestX is on a mission to democratize financial education in India. We believe everyone
-                            deserves access to quality investment education without risking their hard-earned money.
-                            Our platform provides a risk-free environment to learn, practice, and master investing.
-                        </p>
-                    </section>
-
-                    <section>
-                        <h2 className="text-2xl font-semibold text-foreground mb-4">What We Offer</h2>
-                        <ul className="space-y-3 list-disc list-inside">
-                            <li>Virtual stock trading with ₹1,00,000 simulated money</li>
-                            <li>SIP calculator to plan your investments</li>
-                            <li>30 lessons covering beginner to advanced topics</li>
-                            <li>Quizzes and certificates to validate your knowledge</li>
-                            <li>Challenges to keep you motivated</li>
-                            <li>Leaderboard to compete with other learners</li>
-                        </ul>
-                    </section>
-
-                    <section>
-                        <h2 className="text-2xl font-semibold text-foreground mb-4">Why Choose Us?</h2>
-                        <p className="leading-relaxed">
-                            Unlike traditional courses that only teach theory, LearnVestX provides a hands-on
-                            learning experience. Practice trading at simulated prices, make mistakes
-                            without consequences, and build confidence before investing real money.
-                        </p>
-                    </section>
-
-                    <section>
-                        <h2 className="text-2xl font-semibold text-foreground mb-4">Open source</h2>
-                        <p className="leading-relaxed">
-                            LearnVestX is free software under the MIT license. You can read the code, report a problem
-                            or contribute on{" "}
-                            <a href="https://github.com/shubhwade/learnvestx" className="text-foreground underline underline-offset-4">GitHub</a>.
-                        </p>
-                    </section>
-                </div>
-
-                <div className="mt-12">
-                    <Link href="/signup" className="px-6 py-3 bg-foreground text-background font-medium rounded-lg inline-block">
-                        Start Learning Free →
-                    </Link>
-                </div>
-            </main>
-        </MarketingShell>
-    );
+  return (
+    <MarketingShell>
+      <main>
+        <PublicHead title="Practice should come before money">Most people learn to invest by losing some. Papertide is a place to make those mistakes first.</PublicHead>
+        <div className="site-width pb-24">
+          <Row title="What it is">
+            <p>A practice account for the Indian stock market, with 30 lessons and eight working models beside it. You trade with virtual money at simulated prices.</p>
+            <p>The figures are the ones an analyst would look at: volatility, beta, correlation, drawdown, the range of outcomes. Each comes with a sentence that says what it means for you.</p>
+          </Row>
+          <Row title="What it isn't">
+            <p>It is not a broker, and it does not give investment advice. The prices are not market prices. Doing well here does not mean that you will do well with real money, where fear is stronger and costs are real.</p>
+          </Row>
+          <Row title="Open source">
+            <p>The code is free to read, use and change under the MIT licence, including the market model and every calculation. <a href={repoUrl} className="link text-ink">See it on GitHub</a>.</p>
+          </Row>
+          <Link href="/signup" className="btn-primary min-h-[54px] px-6 text-base">Open a practice account</Link>
+        </div>
+      </main>
+    </MarketingShell>
+  );
 }

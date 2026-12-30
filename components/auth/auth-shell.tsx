@@ -1,116 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft } from "lucide-react";
+import { useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { signIn } from "next-auth/react";
-import { Logo, LogoMark } from "@/components/brand/logo";
-import { LiveLine } from "@/components/charts/live-line";
-import { EASE, SplitText, useTicker } from "@/components/motion/primitives";
-
-const tips = [
-  { k: "Compounding", v: "₹5,000 a month for 20 years at 12% grows to about ₹50 lakh. You put in only ₹12 lakh." },
-  { k: "Diversification", v: "Don't put all your eggs in one basket. Spreading money across sectors lowers the risk of a big loss." },
-  { k: "Time in market", v: "Staying invested usually beats trying to time the market. Missing a few of the best days hurts returns a lot." },
-  { k: "Emergency fund", v: "Keep 3–6 months of expenses in a safe place before you invest in stocks." },
-  { k: "P/E ratio", v: "Price ÷ earnings per share. It tells you how much investors pay for every ₹1 a company earns." },
-];
-
-function TipRotator() {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setI((n) => (n + 1) % tips.length), 5200);
-    return () => clearInterval(t);
-  }, []);
-  return (
-    <div className="relative min-h-[120px]">
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={i}
-          initial={{ opacity: 0, y: 16, filter: "blur(6px)" }}
-          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          exit={{ opacity: 0, y: -16, filter: "blur(6px)" }}
-          transition={{ duration: 0.6, ease: EASE }}
-        >
-          <div className="eyebrow mb-3">Money tip · {tips[i].k}</div>
-          <p className="text-xl leading-snug tracking-tight text-foreground/90">{tips[i].v}</p>
-        </motion.div>
-      </AnimatePresence>
-      <div className="mt-6 flex gap-1.5">
-        {tips.map((_, k) => (
-          <button
-            key={k}
-            onClick={() => setI(k)}
-            aria-label={`Show tip ${k + 1}`}
-            className="h-1.5 overflow-hidden rounded-full bg-muted transition-all"
-            style={{ width: k === i ? 28 : 8 }}
-          >
-            {k === i && (
-              <motion.span
-                className="block h-full bg-foreground"
-                initial={{ width: 0 }}
-                animate={{ width: "100%" }}
-                transition={{ duration: 5.2, ease: "linear" }}
-              />
-            )}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function VisualPanel() {
-  const value = useTicker(100000, 0.0015, 1300);
-  const diff = value - 100000;
-  return (
-    <div className="relative hidden h-full flex-col justify-between overflow-hidden rounded-[28px] border border-border bg-card p-10 lg:flex">
-      <div aria-hidden className="bg-grid mask-radial absolute inset-0 opacity-60" />
-      <motion.div
-        aria-hidden
-        className="absolute -right-20 -top-20 text-foreground/[0.04]"
-        animate={{ rotate: 360 }}
-        transition={{ duration: 80, repeat: Infinity, ease: "linear" }}
-      >
-        <LogoMark size={420} tile={false} />
-      </motion.div>
-
-      <div className="relative">
-        <h2 className="display max-w-md text-5xl">
-          <SplitText text="Every expert was once a beginner." delay={0.3} />
-        </h2>
-      </div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 40 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 1.2, delay: 0.5, ease: EASE }}
-        className="relative rounded-2xl border border-border bg-background/80 p-6 backdrop-blur"
-      >
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="eyebrow">Your starting balance</div>
-            <div className="mt-2 font-mono text-4xl font-semibold tracking-tight tabular">
-              ₹{value.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </div>
-            <div className={`mt-1 font-mono text-xs tabular ${diff >= 0 ? "text-success" : "text-error"}`}>
-              {diff >= 0 ? "▲ +" : "▼ "}₹{Math.abs(diff).toFixed(2)} today · virtual
-            </div>
-          </div>
-          <span className="rounded-full border border-border px-3 py-1 text-[11px] text-muted-foreground">Simulated</span>
-        </div>
-        <div className="mt-6 h-28">
-          <LiveLine seed={5} tick={1300} />
-        </div>
-      </motion.div>
-
-      <div className="relative">
-        <TipRotator />
-      </div>
-    </div>
-  );
-}
+import { Logo } from "@/components/brand/logo";
+import { WaveField } from "@/components/visual/wave-field";
 
 function GoogleIcon() {
   return (
@@ -130,102 +24,66 @@ function GithubIcon() {
 export function SocialButtons() {
   return (
     <div className="grid grid-cols-2 gap-3">
-      <button type="button" onClick={() => signIn("google", { callbackUrl: "/dashboard" })} className="btn-secondary h-12 rounded-xl">
-        <GoogleIcon /> Google
-      </button>
-      <button type="button" onClick={() => signIn("github", { callbackUrl: "/dashboard" })} className="btn-secondary h-12 rounded-xl">
-        <GithubIcon /> GitHub
-      </button>
+      <button type="button" onClick={() => signIn("google", { callbackUrl: "/dashboard" })} className="btn-line"><GoogleIcon /> Google</button>
+      <button type="button" onClick={() => signIn("github", { callbackUrl: "/dashboard" })} className="btn-line"><GithubIcon /> GitHub</button>
     </div>
   );
 }
 
 export function Divider({ label = "or with email" }: { label?: string }) {
   return (
-    <div className="relative my-7 flex items-center gap-4 text-xs text-muted-foreground">
-      <span className="h-px flex-1 bg-border" />
-      {label}
-      <span className="h-px flex-1 bg-border" />
+    <div className="my-6 flex items-center gap-4 text-sm text-soft">
+      <span className="h-px flex-1 bg-line" />{label}<span className="h-px flex-1 bg-line" />
     </div>
   );
 }
 
-export function AuthShell({
-  title,
-  subtitle,
-  children,
-  footer,
-}: {
-  title: string;
-  subtitle: React.ReactNode;
-  children: React.ReactNode;
-  footer: React.ReactNode;
-}) {
+export function AuthShell({ title, subtitle, children, footer }: { title: string; subtitle: ReactNode; children: ReactNode; footer: ReactNode }) {
   return (
-    <div className="grain grid min-h-screen gap-4 p-3 sm:p-4 lg:grid-cols-[1fr_1.05fr]">
-      <div className="flex flex-col px-3 py-4 sm:px-8">
-        <div className="flex items-center justify-between">
-          <Link href="/" aria-label="LearnVestX home">
-            <Logo animated />
-          </Link>
-          <Link href="/" className="btn-ghost -mr-2">
-            <ArrowLeft className="h-4 w-4" /> Home
-          </Link>
-        </div>
-
+    <div className="grid min-h-screen lg:grid-cols-[minmax(480px,1fr)_1.25fr]">
+      <main className="flex flex-col px-5 py-6 sm:px-10">
+        <Link href="/" aria-label="Papertide home" className="self-start"><Logo /></Link>
         <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-12">
-          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE }}>
-            <h1 className="display text-[2.75rem] sm:text-5xl">
-              <SplitText text={title} />
-            </h1>
-            <p className="mt-4 text-muted-foreground">{subtitle}</p>
-          </motion.div>
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 0.15, ease: EASE }}
-            className="mt-9"
-          >
-            {children}
-          </motion.div>
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="mt-8 text-center text-sm text-muted-foreground">
-            {footer}
-          </motion.div>
+          <h1 className="text-[2.6rem] font-semibold leading-none tracking-[-0.045em]">{title}</h1>
+          <p className="mb-8 mt-4 text-[17px] leading-relaxed text-soft">{subtitle}</p>
+          {children}
+          <p className="mt-7 text-[15px] text-soft">{footer}</p>
         </div>
-
-        <p className="text-center text-xs text-muted-foreground/70">Educational simulator · virtual money only</p>
+      </main>
+      <div className="relative isolate hidden overflow-hidden border-l border-line bg-hero text-on-hero lg:block">
+        <div className="absolute inset-0 -z-10"><WaveField /></div>
+        <p className="absolute bottom-14 left-14 right-14 text-[clamp(2rem,3.6vw,3.6rem)] font-semibold leading-[1] tracking-[-0.05em]">
+          ₹1,00,000 to practise with.<br />None of it real.
+        </p>
       </div>
-      <VisualPanel />
     </div>
   );
 }
 
-/** Labelled input with icon, used by login & signup. */
-export function Field({
-  id,
-  label,
-  icon: Icon,
-  hint,
-  right,
-  ...props
-}: React.InputHTMLAttributes<HTMLInputElement> & {
-  id: string;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  hint?: React.ReactNode;
-  right?: React.ReactNode;
-}) {
+type FieldProps = InputHTMLAttributes<HTMLInputElement> & { id: string; label: string; hint?: ReactNode };
+
+export function Field({ id, label, hint, ...props }: FieldProps) {
   return (
-    <div className="space-y-2">
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
-      </label>
-      <div className="group relative">
-        <Icon className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-foreground" />
-        <input id={id} className="field pl-11 pr-11" {...props} />
-        {right && <div className="absolute right-2 top-1/2 -translate-y-1/2">{right}</div>}
-      </div>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    <div>
+      <label htmlFor={id} className="label">{label}</label>
+      <input id={id} aria-describedby={hint ? `${id}-hint` : undefined} className="field h-12" {...props} />
+      {hint && <p id={`${id}-hint`} className="mt-1.5 text-sm text-soft">{hint}</p>}
     </div>
   );
+}
+
+export function PasswordField(props: FieldProps) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <Field {...props} type={show ? "text" : "password"} style={{ paddingRight: "4.5rem" }} />
+      <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="absolute right-1 top-[27px] h-12 px-3 text-sm font-medium text-soft hover:text-ink">
+        {show ? "Hide" : "Show"}
+      </button>
+    </div>
+  );
+}
+
+export function FormError({ children }: { children: ReactNode }) {
+  return children ? <p role="alert" className="border-l-2 border-loss pl-3 text-[15px] leading-relaxed text-loss">{children}</p> : null;
 }

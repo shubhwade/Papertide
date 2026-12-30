@@ -1,131 +1,42 @@
 "use client";
 
 import Link from "next/link";
+import { Check } from "lucide-react";
+import { Loading, PageHead, Problem } from "@/components/app/parts";
 import { useApi } from "@/hooks/use-api";
 import { api } from "@/lib/api";
-import { BookOpen, CheckCircle2, Trophy, Clock, ArrowRight, Star } from "lucide-react";
+import { titleCase } from "@/lib/format";
 
-export default function QuizzesListPage() {
-  const { data: quizzes = [], error, loading } = useApi("quizzes", api.quiz.list);
+export default function QuizzesPage() {
+  const { data: quizzes, error, loading, reload } = useApi("quizzes", api.quiz.list);
+  if (loading && !quizzes) return <Loading />;
+  if (!quizzes) return <Problem message={error} retry={reload} />;
 
-  const categoryConfig: Record<string, { color: string; bgColor: string }> = {
-    BEGINNER: { color: "text-success", bgColor: "bg-success/10" },
-    INTERMEDIATE: { color: "text-foreground", bgColor: "bg-foreground/10" },
-    ADVANCED: { color: "text-foreground", bgColor: "bg-foreground/10" }
-  };
-
-  if (loading) {
-    return (
-      <div className="space-y-8 font-sans">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="h-10 w-48 bg-card border border-border/40 rounded animate-pulse" />
-            <div className="h-5 w-64 bg-card border border-border/40 rounded mt-2 animate-pulse" />
-          </div>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-48 rounded-2xl bg-card border border-border/40 animate-pulse" />
-          ))}
-        </div>
-      </div>
-    );
-  }
+  const passed = quizzes.filter((quiz) => quiz.passed).length;
 
   return (
-    <div className="space-y-8 font-sans">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-4xl font-bold text-foreground font-display tracking-tight">Quizzes</h1>
-          <p className="text-muted-foreground mt-2">Test your financial knowledge and earn certificates</p>
-        </div>
-        <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-card border border-border/40">
-          <Trophy className="w-5 h-5 text-foreground" />
-          <span className="text-foreground text-sm font-semibold font-mono">
-            {quizzes.filter(q => q.passed).length}/{quizzes.length} Passed
-          </span>
-        </div>
-      </div>
-
-      {error && <p role="alert" className="text-error">{error}</p>}
-
-      {/* Quiz Grid */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {quizzes.map((quiz) => {
-          const config = categoryConfig[quiz.category] || categoryConfig.BEGINNER;
-
-          return (
-            <Link key={quiz.id} href={`/dashboard/quiz/${quiz.id}`} className="block group">
-              <div className={`h-full p-6 rounded-xl border transition-all duration-200 active:scale-[0.98] ${quiz.passed
-                  ? 'bg-success/5 border-success/30 group-hover:border-success/50 group-hover:bg-success/10'
-                  : 'bg-card border-border/40 group-hover:border-border group-hover:brightness-110 shadow-sm hover:shadow-md'
-                }`}>
-                {/* Header */}
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2">
-                    <BookOpen className={`w-5 h-5 ${config.color}`} />
-                    {quiz.passed && (
-                      <span className="flex items-center gap-1 text-xs font-semibold font-mono text-success bg-success/20 px-2 py-0.5 rounded-full">
-                        <CheckCircle2 className="w-3 h-3" />
-                        Passed
-                      </span>
-                    )}
-                  </div>
-                  <span className={`text-xs font-semibold font-mono ${config.color} ${config.bgColor} px-2 py-1 rounded`}>
-                    {quiz.category}
-                  </span>
-                </div>
-
-                {/* Title */}
-                <h3 className="text-lg font-semibold text-foreground font-display mb-2 group-hover:text-foreground/90">
-                  {quiz.title}
-                </h3>
-
-                {/* Info */}
-                <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4 font-mono">
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-4 h-4" />
-                    ~10 min
-                  </span>
-                  <span>Pass: {quiz.passingScore} correct</span>
-                </div>
-
-                {/* Footer */}
-                <div className="flex items-center justify-between pt-4 border-t border-border/40">
-                  {quiz.lastScore !== undefined ? (
-                    <span className="text-sm text-muted-foreground font-mono">
-                      Last: {quiz.lastScore} correct
-                    </span>
-                  ) : (
-                    <span className="text-sm text-muted-foreground">Not attempted</span>
-                  )}
-
-                  <span className="flex items-center gap-1 text-sm text-foreground font-semibold">
-                    {quiz.passed ? 'Retake' : 'Start Quiz'}
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                  </span>
-                </div>
-
-                {/* Reward Badge */}
-                <div className="mt-4 flex items-center gap-1 text-xs text-foreground font-mono">
-                  <Star className="w-3 h-3" />
-                  <span>{quiz.passed ? "100 points earned" : "+100 points on first pass"}</span>
-                </div>
-              </div>
+    <>
+      <PageHead title="Quizzes">
+        {passed ? `You have passed ${passed} of ${quizzes.length}.` : "The first time you pass one, you earn 100 points and a certificate."} Retake them as often as you like.
+      </PageHead>
+      <ul className="border-t border-ink/80">
+        {quizzes.map((quiz) => (
+          <li key={quiz.id}>
+            <Link href={`/dashboard/quiz/${quiz.id}`} className="group grid items-baseline gap-x-10 gap-y-1.5 border-b border-line py-6 transition-colors hover:bg-inset md:grid-cols-[1fr_15rem_9rem]">
+              <span>
+                <span className="block text-[1.4rem] font-semibold leading-tight tracking-[-0.035em]">{quiz.title.replace(/ Quiz$/, "")}</span>
+                <span className="mt-1.5 block text-[15px] text-soft">{titleCase(quiz.category)}, {quiz.questionCount} questions, {quiz.passingScore} right to pass</span>
+              </span>
+              <span className="text-[15px] text-soft">
+                {quiz.lastScore === undefined ? "Not tried yet" : <>Last time <span className="font-medium tabular-nums text-ink">{quiz.lastScore} of {quiz.questionCount}</span></>}
+              </span>
+              <span className="flex items-center gap-1.5 text-[15px] text-brand md:justify-end">
+                {quiz.passed ? <><Check className="h-4 w-4" aria-hidden /> Passed</> : <span className="underline-offset-4 group-hover:underline">Start</span>}
+              </span>
             </Link>
-          );
-        })}
-      </div>
-
-      {/* Empty State */}
-      {quizzes.length === 0 && (
-        <div className="text-center py-20 rounded-2xl bg-card border border-border/40">
-          <BookOpen className="w-16 h-16 mx-auto text-muted-foreground/20 mb-4" />
-          <h3 className="text-xl font-semibold font-display text-muted-foreground mb-2">No quizzes available</h3>
-          <p className="text-muted-foreground">Check back soon for new quizzes!</p>
-        </div>
-      )}
-    </div>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

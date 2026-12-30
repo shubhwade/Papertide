@@ -1,164 +1,68 @@
 "use client";
 
 import { useState } from "react";
-import { useApi } from "@/hooks/use-api";
-import { api } from "@/lib/api";
 import Link from "next/link";
-import { BookOpen, TrendingUp, Award, Clock, CheckCircle2, type LucideIcon } from "lucide-react";
+import { Check } from "lucide-react";
+import { Choice, Loading, PageHead, Problem, Section } from "@/components/app/parts";
+import { useApi } from "@/hooks/use-api";
+import { api, type Lesson } from "@/lib/api";
+import { lessonSummary, readingMinutes } from "@/lib/lesson";
+
+const LEVELS = [
+  { value: "BEGINNER", label: "Beginner", note: "What you own when you own a share, and how to start." },
+  { value: "INTERMEDIATE", label: "Intermediate", note: "How to judge a company, a price and a portfolio." },
+  { value: "ADVANCED", label: "Advanced", note: "Futures, options, tax and trading systems." },
+] as const;
 
 export default function LessonsPage() {
-  const [filter, setFilter] = useState<string>("");
-  const { data: lessons = [], error, loading } = useApi("lessons", () => api.lessons.list());
+  const [level, setLevel] = useState<"ALL" | Lesson["category"]>("ALL");
+  const { data: lessons, error, loading, reload } = useApi("lessons", () => api.lessons.list());
 
-  const categoryConfig: Record<string, {
-    icon: LucideIcon;
-    color: string;
-    bgColor: string;
-    duration: string;
-  }> = {
-    BEGINNER: {
-      icon: BookOpen,
-      color: "text-success",
-      bgColor: "bg-success/10",
-      duration: "15 min"
-    },
-    INTERMEDIATE: {
-      icon: TrendingUp,
-      color: "text-foreground",
-      bgColor: "bg-foreground/10",
-      duration: "30 min"
-    },
-    ADVANCED: {
-      icon: Award,
-      color: "text-foreground",
-      bgColor: "bg-foreground/10",
-      duration: "60 min"
-    }
-  };
+  if (loading && !lessons) return <Loading rows={6} />;
+  if (!lessons) return <Problem message={error} retry={reload} />;
 
-  const groupedLessons = {
-    BEGINNER: lessons.filter(l => l.category === "BEGINNER"),
-    INTERMEDIATE: lessons.filter(l => l.category === "INTERMEDIATE"),
-    ADVANCED: lessons.filter(l => l.category === "ADVANCED")
-  };
-
-  const getPreviewText = (content: string) => {
-    const lines = content.split('\n').filter(line => !line.startsWith('#') && line.trim().length > 0);
-    const text = lines.slice(0, 2).join(' ').replace(/\*\*/g, '').replace(/\*/g, '');
-    return text.substring(0, 100) + (text.length > 100 ? '...' : '');
-  };
-
-  if (loading) {
-    return (
-      <div className="space-y-8">
-        <div className="text-center py-20">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-border/40 border-t-white"></div>
-          <p className="mt-4 text-muted-foreground">Loading lessons...</p>
-        </div>
-      </div>
-    );
-  }
+  const done = lessons.filter((lesson) => lesson.completed).length;
+  const next = lessons.find((lesson) => !lesson.completed);
 
   return (
-    <div className="space-y-8 font-sans">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-4xl font-bold text-foreground font-display tracking-tight">Lessons Library</h1>
-          <p className="text-muted-foreground mt-2">Structured lessons from beginner to advanced <span className="font-mono text-foreground">· {lessons.filter(l => l.completed).length} of {lessons.length} complete</span></p>
-        </div>
+    <>
+      <PageHead title="Lessons">
+        {done === 0 ? `${lessons.length} short lessons, from your first share to options.` : `You have finished ${done} of ${lessons.length}.`}
+      </PageHead>
 
-        {/* Filter Buttons */}
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => setFilter("")}
-            className={`px-4 py-2 rounded text-sm font-semibold transition-all active:scale-[0.97] ${filter === "" ? "bg-foreground text-background" : "bg-card border border-border/40 text-muted-foreground hover:text-foreground hover:bg-accent"
-              }`}
-          >
-            All
-          </button>
-          {(["BEGINNER", "INTERMEDIATE", "ADVANCED"] as const).map((cat) => {
-            const config = categoryConfig[cat];
-            return (
-              <button
-                key={cat}
-                onClick={() => setFilter(cat)}
-                className={`px-4 py-2 rounded text-sm font-semibold transition-all active:scale-[0.97] ${filter === cat
-                  ? `${config.bgColor} ${config.color} border border-transparent`
-                  : "bg-card border border-border/40 text-muted-foreground hover:text-foreground hover:bg-accent"
-                  }`}
-              >
-                {cat}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      {next && (
+        <Link href={`/dashboard/lessons/${next.id}`} className="group block border-y border-ink/80 py-7">
+          <span className="text-[15px] text-brand">{done ? "Next" : "Start here"}</span>
+          <span className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
+            <span className="text-[1.7rem] font-semibold leading-tight tracking-[-0.035em] underline-offset-[6px] group-hover:underline sm:text-[2.1rem]">{next.title}</span>
+            <span className="text-soft">{readingMinutes(next.content)} min read</span>
+          </span>
+        </Link>
+      )}
 
-      {/* Lessons by Category */}
-      {(["BEGINNER", "INTERMEDIATE", "ADVANCED"] as const).map((category) => {
-        const categoryLessons = filter ? lessons.filter(l => l.category === category) : groupedLessons[category];
-        if (filter && filter !== category) return null;
-        if (categoryLessons.length === 0) return null;
+      <Choice label="Level" value={level} onChange={setLevel} options={[{ value: "ALL", label: "All" }, ...LEVELS]} />
 
-        const config = categoryConfig[category];
-        const Icon = config.icon;
-
+      {LEVELS.filter((item) => level === "ALL" || level === item.value).map((item) => {
+        const group = lessons.filter((lesson) => lesson.category === item.value);
+        if (!group.length) return null;
         return (
-          <section key={category} className="space-y-4">
-            {/* Section Header */}
-            <div className="flex items-center gap-3 py-2">
-              <Icon className={`w-6 h-6 ${config.color}`} />
-              <h2 className={`text-xl font-bold font-display tracking-tight ${config.color}`}>{category}</h2>
-              <span className="text-muted-foreground text-sm font-mono">• {config.duration} each</span>
-            </div>
-
-            {/* Lesson Cards Grid */}
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {categoryLessons.map((lesson) => (
-                <Link key={lesson.id} href={`/dashboard/lessons/${lesson.id}`}>
-                  <div className={`group h-full p-6 rounded-xl border transition-all cursor-pointer ${lesson.completed
-                      ? 'bg-success/5 border-success/30 hover:bg-success/10'
-                      : 'bg-card border-border/40 hover:border-border'
-                    }`}>
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-2">
-                        <Icon className={`w-5 h-5 ${config.color}`} />
-                        {lesson.completed && (
-                          <span className="flex items-center gap-1 text-xs font-semibold font-mono text-success bg-success/20 px-2 py-0.5 rounded-full">
-                            <CheckCircle2 className="w-3 h-3" />
-                            Completed
-                          </span>
-                        )}
-                      </div>
-                      <span className={`text-xs font-semibold font-mono ${config.color}`}>
-                        {config.duration}
-                      </span>
-                    </div>
-                    <h3 className="text-lg font-semibold text-foreground font-display mb-2 group-hover:text-foreground/90">
-                      {lesson.title}
-                    </h3>
-                    <p className="text-muted-foreground text-sm line-clamp-2">
-                      {getPreviewText(lesson.content)}
-                    </p>
-                  </div>
-                </Link>
+          <Section key={item.value} title={item.label} note={item.note} action={<span className="text-[15px] tabular-nums text-soft">{group.filter((l) => l.completed).length} of {group.length} done</span>}>
+            <ul>
+              {group.map((lesson) => (
+                <li key={lesson.id}>
+                  <Link href={`/dashboard/lessons/${lesson.id}`} className="group grid grid-cols-[1fr_auto] items-baseline gap-x-8 gap-y-1 border-t border-line py-4 transition-colors hover:bg-inset lg:grid-cols-[19rem_1fr_7rem]">
+                    <span className="text-[17px] font-medium tracking-[-0.015em]">{lesson.title}</span>
+                    <span className="order-last col-span-2 line-clamp-2 text-[15px] leading-relaxed text-soft lg:order-none lg:col-span-1 lg:line-clamp-1">{lessonSummary(lesson.content)}</span>
+                    <span className="flex items-center justify-end gap-1.5 text-sm text-soft">
+                      {lesson.completed ? <><Check className="h-4 w-4 text-brand" aria-hidden /> Done</> : `${readingMinutes(lesson.content)} min`}
+                    </span>
+                  </Link>
+                </li>
               ))}
-            </div>
-          </section>
+            </ul>
+          </Section>
         );
       })}
-
-      {error && <p role="alert" className="text-error">{error}</p>}
-
-      {/* Empty State */}
-      {lessons.length === 0 && !error && (
-        <div className="text-center py-20 rounded-2xl bg-card border border-border/40">
-          <BookOpen className="w-16 h-16 mx-auto text-muted-foreground/20 mb-4" />
-          <h3 className="text-xl font-semibold font-display text-muted-foreground mb-2">{filter ? 'No lessons match this filter' : 'No lessons available yet'}</h3>
-          <p className="text-muted-foreground">{filter ? 'Try selecting a different difficulty level, or reset to see all lessons' : 'Lessons are being prepared — check back soon'}</p>
-        </div>
-      )}
-    </div>
+    </>
   );
 }

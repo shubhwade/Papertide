@@ -1,361 +1,111 @@
 "use client";
 
-import { useState, useRef, useEffect, FormEvent } from "react";
-import { Bot, Send, Sparkles, Newspaper, TrendingUp, TrendingDown, Activity, ArrowLeft, Loader2 } from "lucide-react";
-import { useApi } from "@/hooks/use-api";
-import { api, ApiError, type Dashboard } from "@/lib/api";
-import { useAuth } from "@/lib/auth-context";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { ArrowUp } from "lucide-react";
+import { Loading, PageHead, Problem } from "@/components/app/parts";
+import { useAccount } from "@/hooks/use-account";
+import { answer } from "@/lib/answers";
+import { api, ApiError } from "@/lib/api";
+import { insightsFor } from "@/lib/insights";
 
-// ===== TYPES =====
 type Message = { id: string; role: "user" | "assistant"; content: string; note?: string };
-type Headline = { id: number; text: string; sentiment: 'positive' | 'negative' | 'neutral'; relatedStock: string };
-type RiskLevel = 'Low' | 'Moderate' | 'High';
 
-type Holding = Dashboard["holdings"][number];
+const STARTERS = ["How risky is my portfolio?", "What would a crash cost me?", "Am I spread out enough?", "What is a P/E ratio?"];
 
-// ===== SMART RESPONSES (Uses real data) =====
-function generateResponse(input: string, data: Dashboard | null): string {
-    const lowerInput = input.toLowerCase();
-
-    // General concepts
-    if (lowerInput.includes("p/e") || lowerInput.includes("pe ratio")) {
-        return "**Price-to-Earnings (P/E) Ratio** is a valuation metric measuring a company's current share price relative to its per-share earnings. A lower P/E may indicate undervaluation, while a higher P/E often points to growth expectations.";
-    }
-    if (lowerInput.includes("sip")) {
-        return "**Systematic Investment Plan (SIP)** is an investment methodology where a fixed amount is deployed at regular intervals to benefit from rupee cost averaging.";
-    }
-    if (!data) {
-        return "I am still loading your live account data. Please resubmit your request in a moment.";
-    }
-
-    const { portfolio, holdings, recentTransactions } = data;
-
-    // Portfolio questions
-    if (lowerInput.includes("portfolio") || lowerInput.includes("how am i doing")) {
-        const status = portfolio.pnl >= 0 ? "in profit" : "at a loss";
-        return `Your portfolio is currently valued at **₹${portfolio.totalValue.toLocaleString('en-IN')}** (${status} by ₹${Math.abs(portfolio.pnl).toLocaleString('en-IN')} / ${portfolio.pnlPercent}%).\n\nYour active positions consist of **${holdings.length} stocks** and an available cash balance of **₹${portfolio.availableCash.toLocaleString('en-IN')}**.`;
-    }
-
-    // Holdings analysis
-    if (lowerInput.includes("holdings") || lowerInput.includes("stocks") || lowerInput.includes("what do i own")) {
-        if (holdings.length === 0) {
-            return "There are currently no active stock positions in your portfolio. You can navigate to the Stock Simulator to search for equities and execute your first mock order.";
-        }
-        const holdingsList = holdings.map(h =>
-            `• **${h.symbol}**: ${h.quantity} shares @ ₹${h.currentPrice.toFixed(2)} (${h.pnl >= 0 ? '+' : ''}${h.pnlPercent.toFixed(1)}%)`
-        ).join('\n');
-        return `Here are your current holdings:\n\n${holdingsList}`;
-    }
-
-    // Specific stock check
-    const stockMatch = holdings.find(h => lowerInput.includes(h.symbol.toLowerCase()));
-    if (stockMatch) {
-        const status = stockMatch.pnl >= 0 ? "up" : "down";
-        return `You own **${stockMatch.quantity} shares of ${stockMatch.symbol}** bought at an average cost of ₹${stockMatch.avgPrice.toFixed(2)}.\n\nCurrent market price: ₹${stockMatch.currentPrice.toFixed(2)} (${status} ${Math.abs(stockMatch.pnlPercent).toFixed(1)}%)\nTotal asset value: ₹${stockMatch.value.toLocaleString('en-IN')}\nNet P&L: ${stockMatch.pnl >= 0 ? '+' : ''}₹${stockMatch.pnl.toFixed(2)}`;
-    }
-
-    // Recent activity
-    if (lowerInput.includes("recent") || lowerInput.includes("transaction") || lowerInput.includes("activity")) {
-        if (recentTransactions.length === 0) {
-            return "No transaction history was found. Once you execute buy or sell orders, your activity logs will appear here.";
-        }
-        const txList = recentTransactions.slice(0, 3).map(tx =>
-            `• ${tx.type} ${tx.quantity} ${tx.symbol} @ ₹${tx.price.toFixed(2)}`
-        ).join('\n');
-        return `Your recent transactions:\n\n${txList}`;
-    }
-
-    // Sell advice
-    if (lowerInput.includes("sell")) {
-        if (holdings.length === 0) {
-            return "Your portfolio has no active stock holdings, so no sell orders can be initiated.";
-        }
-        const profitableHoldings = holdings.filter(h => h.pnl > 0);
-        if (profitableHoldings.length > 0) {
-            const bestPerformer = profitableHoldings.reduce((a, b) => a.pnlPercent > b.pnlPercent ? a : b);
-            return `Your best performing position is **${bestPerformer.symbol}** (up ${bestPerformer.pnlPercent.toFixed(1)}%). Some investors sell part of a winning position, and others hold it for the long term. Think about which fits your plan.`;
-        }
-        return "Your open positions are currently showing unrealized losses. Liquidating them now would lock in realized losses. Consider reviewing the long-term prospects of these equities before placing sell orders.";
-    }
-
-    // Buy advice
-    if (lowerInput.includes("buy")) {
-        const cashPercent = (portfolio.availableCash / portfolio.totalValue) * 100;
-        if (cashPercent < 10) {
-            return `Your liquid cash reserve is low at ${cashPercent.toFixed(0)}% of total assets. Keeping some capital liquid provides flexibility for future opportunities.`;
-        }
-        return `You have an available cash reserve of ₹${portfolio.availableCash.toLocaleString('en-IN')} to deploy. Consider researching stocks with sound fundamentals in the Simulator.`;
-    }
-
-    if (lowerInput.includes("diversif")) {
-        return `You hold **${holdings.length} ${holdings.length === 1 ? "stock" : "stocks"}**. **Diversification** means spreading money across companies and sectors, so one bad result hurts less. Five or more stocks from different sectors is a good practice goal here.`;
-    }
-
-    // Default
-    return `Regarding your inquiry on "${input}": you can ask me to analyze your portfolio performance, discuss individual positions (e.g. "${holdings[0]?.symbol || 'TCS'}"), or explain financial concepts like the P/E ratio.`;
+function Text({ children }: { children: string }) {
+  return children.split("\n").filter(Boolean).map((line, i) => (
+    <p key={i} className="mt-2 first:mt-0">{line.split("**").map((part, k) => (k % 2 ? <strong key={k} className="font-semibold">{part}</strong> : part))}</p>
+  ));
 }
 
-// ===== NEWS GENERATION (Based on actual holdings) =====
-function generateNewsForHoldings(holdings: Holding[]): Headline[] {
-    return holdings.slice(0, 3).map((h, i) => {
-        const isPositive = h.pnl >= 0;
-        const change = `${Math.abs(h.pnlPercent).toFixed(1)}%`;
-        const newsTemplates = isPositive ? [
-            `${h.symbol} is ${change} above your average price`,
-            `Your ${h.symbol} position is in profit, up ${change}`,
-            `${h.symbol} holds its ground, ${change} up since you bought`,
-        ] : [
-            `${h.symbol} is ${change} below your average price`,
-            `Your ${h.symbol} position is at a loss, down ${change}`,
-            `${h.symbol} slips, ${change} down since you bought`,
-        ];
+export default function CopilotPage() {
+  const { account, risk, error, reload } = useAccount();
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState("");
+  const [thinking, setThinking] = useState(false);
+  const end = useRef<HTMLDivElement>(null);
 
-        return {
-            id: i + 1,
-            text: newsTemplates[i % newsTemplates.length],
-            sentiment: isPositive ? 'positive' : 'negative',
-            relatedStock: h.symbol
-        } as Headline;
-    });
-}
+  useEffect(() => {
+    if (messages.length) end.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [messages, thinking]);
 
-// ===== HEALTH CALCULATION (Based on real portfolio) =====
-function calculateHealth(data: Dashboard | null): { score: number; riskLevel: RiskLevel; verdict: string } {
-    if (!data) {
-        return { score: 50, riskLevel: 'Moderate', verdict: "Loading your portfolio..." };
+  if (error && !account) return <Problem message={error} retry={reload} />;
+  if (!account) return <Loading />;
+
+  const ask = async (text: string) => {
+    const question = text.trim();
+    if (!question || thinking) return;
+    const history: Message[] = [...messages, { id: crypto.randomUUID(), role: "user", content: question }];
+    setMessages(history);
+    setInput("");
+    setThinking(true);
+    let reply: Pick<Message, "content" | "note">;
+    try {
+      const recent = history.slice(-9).map(({ role, content }) => ({ role, content: content.slice(0, 2000) }));
+      reply = { content: (await api.chat(recent)).reply };
+    } catch (cause) {
+      reply = cause instanceof ApiError && cause.status === 503
+        ? { content: answer(question, account, risk), note: "Worked out from your account. The AI service is not available right now." }
+        : { content: cause instanceof Error ? cause.message : "That didn't work. Please try again." };
     }
+    setMessages([...history, { id: crypto.randomUUID(), role: "assistant", ...reply }]);
+    setThinking(false);
+  };
 
-    const { portfolio, holdings } = data;
-    const cashPercent = (portfolio.availableCash / portfolio.totalValue) * 100;
-    const numStocks = holdings.length;
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void ask(input);
+  };
 
-    let score = 50;
-    let verdict = "";
+  return (
+    <>
+      <PageHead title="Copilot">Ask about an idea, or about your own practice account. It can see your holdings and their risk.</PageHead>
 
-    // Cash allocation scoring
-    if (cashPercent > 80) {
-        score = 35;
-        verdict = "Too much idle cash! Your money isn't working for you.";
-    } else if (cashPercent > 60) {
-        score = 50;
-        verdict = "Very conservative. Consider investing more for growth.";
-    } else if (cashPercent >= 15 && cashPercent <= 35) {
-        score = 85;
-        verdict = "Great balance between investments and liquidity!";
-    } else if (cashPercent < 10) {
-        score = 55;
-        verdict = "Low cash reserves. Keep some for opportunities.";
-    } else {
-        score = 70;
-        verdict = "Decent allocation. Room to optimize.";
-    }
+      <div className="grid gap-x-16 gap-y-14 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <section aria-label="Conversation" className="flex min-h-[26rem] flex-col border-t border-ink/80">
+          <div className="flex-1 space-y-9 py-8" aria-live="polite">
+            {messages.length === 0 && (
+              <ul>
+                {STARTERS.map((question) => (
+                  <li key={question}>
+                    <button onClick={() => ask(question)} className="w-full border-b border-line py-4 text-left text-[1.3rem] font-medium tracking-[-0.025em] transition-colors hover:text-brand sm:text-[1.5rem]">{question}</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {messages.map((message) => message.role === "user" ? (
+              <p key={message.id} className="max-w-2xl text-[1.3rem] font-semibold leading-snug tracking-[-0.025em]">{message.content}</p>
+            ) : (
+              <div key={message.id} className="max-w-2xl border-l-2 border-brand pl-6 text-[17px] leading-relaxed">
+                <Text>{message.content}</Text>
+                {message.note && <p className="mt-3 text-sm text-soft">{message.note}</p>}
+              </div>
+            ))}
+            {thinking && <p role="status" className="border-l-2 border-line pl-6 text-soft">Working it out</p>}
+            <div ref={end} />
+          </div>
+          <form onSubmit={submit} className="sticky bottom-0 flex gap-3 bg-ground py-4">
+            <input aria-label="Your question" maxLength={2000} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask a question" className="field h-12" />
+            <button type="submit" aria-label="Send" disabled={thinking || !input.trim()} className="btn-primary h-12 w-12 shrink-0 px-0"><ArrowUp className="h-5 w-5" /></button>
+          </form>
+          <p className="text-sm text-soft">Answers can be wrong. Use them to learn, not to decide about real money.</p>
+        </section>
 
-    // Diversification bonus/penalty
-    if (numStocks === 0) {
-        score = Math.min(score, 30);
-        verdict = "No investments yet! Start trading to build your portfolio.";
-    } else if (numStocks === 1) {
-        score = Math.min(score, 45);
-        verdict += " Only 1 stock - very risky! Diversify.";
-    } else if (numStocks >= 5) {
-        score = Math.min(100, score + 10);
-        verdict = "Well diversified with " + numStocks + " stocks. " + verdict;
-    }
-
-    // Risk level
-    let riskLevel: RiskLevel = 'Moderate';
-    if (score >= 75) riskLevel = 'Low';
-    else if (score < 50) riskLevel = 'High';
-
-    return { score, riskLevel, verdict };
-}
-
-// ===== MAIN PAGE =====
-export default function AIFeaturesPage() {
-    const { user } = useAuth();
-
-    const { data = null, loading: dataLoading } = useApi("dashboard", api.dashboard);
-
-    const [sent, setSent] = useState<Message[]>([]);
-    const [input, setInput] = useState("");
-    const [isTyping, setIsTyping] = useState(false);
-    const scrollRef = useRef<HTMLDivElement>(null);
-    const messages: Message[] = [
-        {
-            id: "welcome",
-            role: "assistant",
-            content: `Hi ${user?.name || "there"}, I am **Dr. Finance**, your study assistant.\n\nYou can ask me:\n• How is my portfolio doing?\n• Am I diversified enough?\n• What is a P/E ratio?`,
-        },
-        ...sent,
-    ];
-
-    // Auto-scroll
-    useEffect(() => {
-        if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }, [sent, isTyping]);
-
-    const handleSubmit = async (e: FormEvent) => {
-        e.preventDefault();
-        const question = input.trim();
-        if (!question || !user || isTyping) return;
-
-        const history = [...sent, { id: crypto.randomUUID(), role: "user" as const, content: question }];
-        setSent(history);
-        setInput("");
-        setIsTyping(true);
-
-        let answer: Pick<Message, "content" | "note">;
-        try {
-            const recent = history.slice(-9).map(({ role, content }) => ({ role, content: content.slice(0, 2000) }));
-            answer = { content: (await api.chat(recent)).reply };
-        } catch (error) {
-            answer =
-                error instanceof ApiError && error.status === 503
-                    ? { content: generateResponse(question, data), note: "Built-in answer. The AI service is unavailable." }
-                    : { content: error instanceof Error ? error.message : "Something went wrong. Please try again." };
-        }
-        setSent([...history, { id: crypto.randomUUID(), role: "assistant", ...answer }]);
-        setIsTyping(false);
-    };
-
-    // Generate news based on real holdings
-    const headlines = data ? generateNewsForHoldings(data.holdings) : [];
-
-    // Calculate health based on real data
-    const healthData = calculateHealth(data);
-
-    const getScoreColor = (s: number) => s >= 75 ? 'text-success' : s >= 50 ? 'text-foreground' : 'text-error';
-
-    if (!user) return null;
-
-    return (
-        <div className="space-y-4 md:space-y-6 font-sans">
-            {/* Header */}
-            <div className="flex items-center gap-3 md:gap-4">
-                <Link href="/dashboard" className="p-1.5 md:p-2 rounded border border-border/40 bg-card text-muted-foreground hover:text-foreground hover:bg-accent transition">
-                    <ArrowLeft className="w-4 h-4 md:w-5 md:h-5" />
-                </Link>
-                <div>
-                    <h1 className="text-xl md:text-3xl font-bold flex items-center gap-2 font-display tracking-tight text-foreground">
-                        <Sparkles className="w-5 h-5 md:w-7 md:h-7 text-foreground" /> AI Copilot
-                    </h1>
-                    <p className="text-muted-foreground text-xs md:text-sm">Ask about investing or your virtual portfolio</p>
-                </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
-                {/* Dr. Finance Chatbot */}
-                <div className="lg:row-span-2 flex flex-col h-[60vh] md:h-[500px] rounded-2xl border border-border/40 bg-card overflow-hidden">
-                    <div className="p-3 md:p-4 border-b border-border/40 bg-background/20 flex items-center gap-2 md:gap-3">
-                        <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-background border border-border/40 flex items-center justify-center">
-                            <Bot className="w-5 h-5 md:w-6 md:h-6 text-foreground" />
-                        </div>
-                        <div>
-                            <h3 className="text-sm md:text-base font-semibold text-foreground font-display">Dr. Finance</h3>
-                            <p className="text-[10px] md:text-xs text-success flex items-center gap-1 font-mono">
-                                <span className="w-1.5 h-1.5 rounded-full bg-success" />
-                                {dataLoading ? "Loading data..." : `Connected (${data?.holdings.length || 0} stocks)`}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 md:p-4 space-y-3 md:space-y-4 bg-card">
-                        {messages.map((m) => (
-                            <div key={m.id} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-                                <div className={`max-w-[85%] px-3 md:px-4 py-2 md:py-3 rounded-2xl text-xs md:text-sm ${m.role === "user" ? "bg-primary/20 text-foreground border border-primary/30 rounded-tr-none" : "bg-background text-foreground rounded-tl-none border border-border/40"
-                                    }`}>
-                                    {m.content.split('\n').map((line, i) => (
-                                        <p key={i} className="mb-1 last:mb-0">
-                                            {line.split('**').map((part, idx) => idx % 2 === 1 ? <strong key={idx} className="font-semibold text-foreground">{part}</strong> : part)}
-                                        </p>
-                                    ))}
-                                    {m.note && <p className="mt-2 text-[11px] text-muted-foreground">{m.note}</p>}
-                                </div>
-                            </div>
-                        ))}
-                        {isTyping && (
-                            <div className="flex gap-2 bg-background border border-border/40 w-fit px-3 md:px-4 py-2 md:py-3 rounded-2xl rounded-tl-none">
-                                <span className="w-2 h-2 bg-foreground/40 rounded-full animate-bounce [animation-delay:-0.3s]" />
-                                <span className="w-2 h-2 bg-foreground/40 rounded-full animate-bounce [animation-delay:-0.15s]" />
-                                <span className="w-2 h-2 bg-foreground/40 rounded-full animate-bounce" />
-                            </div>
-                        )}
-                    </div>
-
-                    <form onSubmit={handleSubmit} className="p-3 md:p-4 border-t border-border/40 bg-background/20">
-                        <div className="relative flex items-center">
-                            <input aria-label="Your question" maxLength={2000} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask about your portfolio..."
-                                className="w-full bg-background border border-border/40 text-foreground text-xs md:text-sm rounded-xl pl-3 md:pl-4 pr-10 md:pr-12 py-2 md:py-3 focus:outline-none focus:border-border focus:ring-1 focus:ring-border transition-all placeholder:text-muted-foreground" />
-                            <button type="submit" aria-label="Send" disabled={isTyping || !input.trim()}
-                                className="absolute right-1.5 md:right-2 p-1.5 md:p-2 bg-foreground hover:brightness-110 active:scale-95 text-background font-bold rounded-lg disabled:opacity-50 transition-all focus-visible:ring-1 focus-visible:ring-foreground/50">
-                                <Send className="w-3 h-3 md:w-4 md:h-4" />
-                            </button>
-                        </div>
-                    </form>
-                </div>
-
-                {/* Market News - Based on actual holdings */}
-                <div className="p-4 md:p-6 rounded-2xl border border-border/40 bg-card">
-                    <div className="flex items-center justify-between mb-3 md:mb-4">
-                        <div className="flex items-center gap-2">
-                            <Newspaper className="w-4 h-4 md:w-5 md:h-5 text-foreground" />
-                            <span className="text-xs md:text-sm text-muted-foreground font-semibold">Practice headlines</span>
-                        </div>
-                        {dataLoading ? (
-                            <Loader2 className="w-3 h-3 md:w-4 md:h-4 animate-spin text-muted-foreground/30" />
-                        ) : (
-                            <span className="text-[10px] bg-foreground/20 text-foreground px-2 py-0.5 rounded-full border border-foreground/20 font-mono font-semibold">
-                                Simulated
-                            </span>
-                        )}
-                    </div>
-                    <div className="space-y-2 md:space-y-3">
-                        {headlines.length > 0 ? headlines.map((news) => (
-                            <div key={news.id} className="flex items-start gap-2 md:gap-3">
-                                <div className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${news.sentiment === 'positive' ? 'bg-success' : news.sentiment === 'negative' ? 'bg-error' : 'bg-muted-foreground'}`} />
-                                <div>
-                                    <p className="text-xs md:text-sm text-foreground">{news.text}</p>
-                                    <div className="flex items-center gap-1 mt-0.5 md:mt-1 font-mono">
-                                        <span className="text-[10px] md:text-xs text-muted-foreground">{news.relatedStock}</span>
-                                        {news.sentiment === 'positive' && <TrendingUp className="w-3 h-3 text-success" />}
-                                        {news.sentiment === 'negative' && <TrendingDown className="w-3 h-3 text-error" />}
-                                    </div>
-                                </div>
-                            </div>
-                        )) : (
-                            <p className="text-xs md:text-sm text-muted-foreground">Buy a stock to see headlines about it.</p>
-                        )}
-                    </div>
-                </div>
-
-                {/* Portfolio Health - Based on real data */}
-                <div className="p-4 md:p-6 rounded-2xl border border-border/40 bg-card">
-                    <div className="flex items-center justify-between mb-3 md:mb-4">
-                        <div className="flex items-center gap-2">
-                            <Activity className="w-4 h-4 md:w-5 md:h-5 text-foreground" />
-                            <span className="text-xs md:text-sm text-muted-foreground font-semibold">Portfolio Health</span>
-                        </div>
-                        {dataLoading ? (
-                            <Loader2 className="w-3 h-3 md:w-4 md:h-4 animate-spin text-muted-foreground/30" />
-                        ) : (
-                            <span className="text-[10px] bg-success/20 text-success px-2 py-0.5 rounded-full border border-success/20 font-mono font-semibold">
-                                Analyzed
-                            </span>
-                        )}
-                    </div>
-                    <div className="flex items-center gap-4 md:gap-6">
-                        <div className={`text-3xl md:text-5xl font-bold font-mono ${getScoreColor(healthData.score)}`}>{healthData.score}</div>
-                        <div>
-                            <span className={`px-2 md:px-3 py-0.5 md:py-1 rounded text-[10px] md:text-xs font-semibold font-mono border ${healthData.riskLevel === 'Low' ? 'border-success/30 text-success bg-success/10' :
-                                healthData.riskLevel === 'Moderate' ? 'border-foreground/30 text-foreground bg-foreground/10' :
-                                    'border-error/30 text-error bg-error/10'
-                                }`}>{healthData.riskLevel} Risk</span>
-                            <p className="text-xs md:text-sm text-muted-foreground mt-1 md:mt-2">{healthData.verdict}</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
+        {risk && (
+          <aside className="xl:sticky xl:top-28 xl:self-start">
+            <h2 className="border-t border-ink/80 pt-4 text-[1.2rem] font-semibold tracking-[-0.02em]">Worth asking about</h2>
+            <ul className="mt-3">
+              {insightsFor(risk, account.holdings).map((item) => (
+                <li key={item.title} className="border-b border-line py-4 last:border-b-0">
+                  <p className="font-medium leading-snug">{item.title}</p>
+                  <Link href={item.href} className="link mt-2 inline-block text-[15px] text-brand">{item.action}</Link>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        )}
+      </div>
+    </>
+  );
 }

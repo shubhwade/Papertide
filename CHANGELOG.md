@@ -2,6 +2,32 @@
 
 Notable changes, newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 2.0.0 - 2026-12-30
+
+LearnVestX is now Papertide, with a new design and much more analysis.
+
+### Changed
+- New name, logo, colours and layout on every page. No emojis.
+- The simulated market is rebuilt. Stocks now move with the market, with their sector and on their own, and have a history since January 2024. **Prices differ from those in version 1, so the value of existing holdings changes once.** Cash, shares and past orders stay as they are.
+- Portfolio shows each holding's share of the risk, correlations, stress tests, gains locked in by sales, and a mix to try out.
+- The order form shows what a trade does to volatility, beta and concentration, and can work out a size from the loss you accept.
+- The SIP page runs 1,000 possible futures instead of drawing one line. Compare plans counts fees.
+- The Copilot also sees the account's risk. Its built-in answers are worked out from the account.
+- Quiz options appear in a new order each time.
+- Lessons are drawn without inserting HTML into the page.
+
+### Added
+- Eight labs: company value, bonds, two-stock mixes, trading signals, options, futures, position size and tax.
+- A page for each stock, and a longer glossary.
+
+### Fixed
+- Lessons and quizzes had out-of-date tax rates, lot sizes, expiry days and margin rules. Run `npm run prisma:seed` once to update an existing database.
+
+### Removed
+- Invented headlines and the health score on the Copilot page.
+- Video links under lessons. The same few videos were listed under different titles.
+- The `recharts` and `lenis` packages.
+
 ## 1.0.0 - 2026-12-30
 
 First tagged release.

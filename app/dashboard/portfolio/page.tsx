@@ -1,127 +1,238 @@
 "use client";
 
-import { useAuth } from "@/lib/auth-context";
-import { useApi } from "@/hooks/use-api";
-import { useQuotes } from "@/hooks/use-quotes";
-import { api } from "@/lib/api";
-import { formatINR } from "@/lib/format";
-import { valueHolding } from "@/lib/portfolio";
 import Link from "next/link";
-import { TrendingUp, TrendingDown, PieChart, Search } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Figures, Loading, PageHead, Problem, Section, Signed, Slider } from "@/components/app/parts";
+import { Heatmap } from "@/components/charts/heatmap";
+import { Bar } from "@/components/trade/bar";
+import { useAccount } from "@/hooks/use-account";
+import { useApi } from "@/hooks/use-api";
+import { correlationMatrix, portfolioRisk, stressLoss, type PortfolioRisk } from "@/lib/analytics";
+import { api } from "@/lib/api";
+import { formatDate, formatINR, formatPercent, formatLoss, formatWholeINR } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+/** Real falls of the Nifty 50 from its high to its low. */
+const FALLS = [
+  { name: "Nifty 50, 2008", move: -0.6 },
+  { name: "Nifty 50, early 2020", move: -0.38 },
+  { name: "An ordinary correction", move: -0.1 },
+];
+
+function download(name: string, rows: (string | number)[][]) {
+  const text = rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([`\uFEFF${text}`], { type: "text/csv" }));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
 
 export default function PortfolioPage() {
-  const { user } = useAuth();
-  const { data } = useApi("portfolio", () => Promise.all([api.stocks.holdings(), api.stocks.transactions(100)]));
-  useQuotes(); // Re-renders every second so the values below follow the simulated prices.
-  const [rawHoldings, transactions] = data ?? [[], []];
-  const holdings = rawHoldings.map((holding) => valueHolding(holding));
+  const { account, risk, minute, error, reload } = useAccount();
+  const { data: history } = useApi("history", api.history);
+  const { data: trades } = useApi("trades", () => api.stocks.transactions(100));
 
-  if (!user || !data) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="w-8 h-8 border-2 border-border/40 border-t-white rounded-full animate-spin" />
-      </div>
-    );
-  }
+  if (error && !account) return <Problem message={error} retry={reload} />;
+  if (!account) return <Loading />;
+
+  const closed = [...(history?.closed ?? [])].reverse();
+  const banked = closed.reduce((sum, c) => sum + c.profit, 0);
+  const open = account.currentValue - account.investedValue;
 
   return (
-    <div className="space-y-8 font-sans">
-      <div>
-        <p className="text-sm text-muted-foreground font-mono">{holdings.length} {holdings.length === 1 ? 'position' : 'positions'} · {transactions.length} {transactions.length === 1 ? 'transaction' : 'transactions'}</p>
-        <h1 className="mt-2 text-4xl font-bold font-display tracking-tight text-foreground">Portfolio</h1>
-      </div>
+    <>
+      <PageHead
+        title="Portfolio"
+        action={trades && trades.length > 0 && (
+          <button
+            className="btn-line"
+            onClick={() => download("papertide-orders.csv", [["Date", "Order", "Stock", "Shares", "Price", "Total"], ...trades.map((t) => [new Date(t.timestamp).toISOString(), t.type, t.stockSymbol, t.quantity, t.price, (t.price * t.quantity).toFixed(2)])])}
+          >
+            Download orders
+          </button>
+        )}
+      />
+      <Figures
+        items={[
+          { label: "Account value", value: formatWholeINR(account.totalValue), note: `${formatWholeINR(account.availableCash)} of it is cash` },
+          { label: "Gain on what you hold", value: <Signed value={open} format={formatWholeINR} />, note: `Paid ${formatWholeINR(account.investedValue)}` },
+          { label: "Gain locked in by sales", value: <Signed value={banked} format={formatWholeINR} />, note: `${closed.length} ${closed.length === 1 ? "sale" : "sales"}` },
+          { label: "Volatility", value: formatPercent(risk?.volatility ?? 0), note: "Usual size of a year's swing" },
+        ]}
+      />
 
-      {/* Holdings */}
-      <div className="overflow-hidden rounded-2xl border border-border/40 bg-card">
-        <div className="p-6 border-b border-border/40">
-          <h2 className="text-xl font-semibold font-display tracking-tight text-foreground">Holdings</h2>
-          <p className="mt-1 text-sm text-muted-foreground font-mono">{holdings.length} stocks</p>
+      {!risk ? (
+        <div className="border-y border-line py-12">
+          <p className="max-w-xl text-[1.7rem] font-medium leading-[1.2] tracking-[-0.035em]">There is nothing to analyse until you own something.</p>
+          <p className="mt-4 max-w-xl leading-relaxed text-soft">Buy shares in two or more companies, and this page will show which one carries your risk, how they move together, and what a crash would do.</p>
+          <Link href="/dashboard/stocks" className="btn-primary mt-6">See the market</Link>
         </div>
-        {holdings.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-card">
-                <tr className="text-left text-muted-foreground">
-                  <th className="px-6 py-4 font-medium">Symbol</th>
-                  <th className="px-6 py-4 font-medium text-right">Qty</th>
-                  <th className="px-6 py-4 font-medium text-right">Avg Price</th>
-                  <th className="px-6 py-4 font-medium text-right">Current</th>
-                  <th className="px-6 py-4 font-medium text-right">Value</th>
-                  <th className="px-6 py-4 font-medium text-right">P&L</th>
-                </tr>
-              </thead>
-              <tbody>
-                {holdings.map(({ symbol, quantity, avgPrice, currentPrice, value, pnl, pnlPercent: pct }) => {
-                  return (
-                    <tr key={symbol} className="border-t border-border/40 hover:bg-background/40 transition-colors">
-                      <td className="px-6 py-4 font-semibold text-foreground">{symbol}</td>
-                      <td className="px-6 py-4 text-right text-muted-foreground font-mono">{quantity}</td>
-                      <td className="px-6 py-4 text-right text-muted-foreground font-mono">{formatINR(avgPrice)}</td>
-                      <td className="px-6 py-4 text-right text-foreground font-mono">{formatINR(currentPrice)}</td>
-                      <td className="px-6 py-4 text-right font-medium text-foreground font-mono">{formatINR(value)}</td>
-                      <td className={`px-6 py-4 text-right font-semibold font-mono ${pnl >= 0 ? 'text-success' : 'text-error'}`}>
-                        {pnl >= 0 ? '+' : ''}{formatINR(pnl)} ({pct.toFixed(2)}%)
-                      </td>
+      ) : (
+        <>
+          <Section title="Holdings">
+            <div className="overflow-x-auto">
+              <table className="table-plain">
+                <thead><tr><th>Stock</th><th className="num">Shares</th><th className="num">Average price</th><th className="num">Price now</th><th className="num">Value</th><th className="num">Gain</th><th className="num">Gain %</th></tr></thead>
+                <tbody>
+                  {[...account.holdings].sort((a, b) => b.value - a.value).map((h) => (
+                    <tr key={h.symbol}>
+                      <td><Link href={`/dashboard/stocks/${h.symbol}`} className="font-medium underline-offset-4 hover:underline">{h.symbol}</Link></td>
+                      <td className="num">{h.quantity}</td><td className="num text-soft">{formatINR(h.avgPrice)}</td><td className="num">{formatINR(h.currentPrice)}</td>
+                      <td className="num font-medium">{formatINR(h.value)}</td>
+                      <td className="num"><Signed value={h.pnl} format={formatWholeINR} /></td><td className="num"><Signed value={h.pnlPercent} format={(n) => `${n.toFixed(1)}%`} /></td>
                     </tr>
-                  );
-                })}
-              </tbody>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Section>
+
+          <RiskSplit risk={risk} />
+          {risk.parts.length > 1 && <Together risk={risk} minute={minute} />}
+          <Stress risk={risk} />
+          <Mix key={risk.parts.map((p) => p.symbol).sort().join()} risk={risk} cash={account.availableCash} minute={minute} />
+        </>
+      )}
+
+      {closed.length > 0 && (
+        <Section title="Sales" note="Each sale against the average price you had paid by then.">
+          <div className="overflow-x-auto">
+            <table className="table-plain">
+              <thead><tr><th>Date</th><th>Stock</th><th className="num">Shares</th><th className="num">Average cost</th><th className="num">Sold at</th><th className="num">Gain</th></tr></thead>
+              <tbody>{closed.map((c) => (
+                <tr key={c.id}><td>{formatDate(c.timestamp)}</td><td className="font-medium">{c.symbol}</td><td className="num">{c.quantity}</td><td className="num text-soft">{formatINR(c.cost)}</td><td className="num">{formatINR(c.price)}</td><td className="num"><Signed value={c.profit} format={formatINR} /></td></tr>
+              ))}</tbody>
             </table>
           </div>
-        ) : (
-          <div className="p-12 text-center">
-            <PieChart className="w-12 h-12 mx-auto text-muted-foreground/20 mb-4" />
-            <h3 className="text-lg font-semibold font-display mb-2 text-foreground">No positions yet</h3>
-            <p className="text-muted-foreground mb-6">Buy your first stock to see your holdings here</p>
-            <Link href="/dashboard/stocks/search" className="inline-block px-6 py-3 bg-foreground text-background font-semibold rounded hover:brightness-110 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-foreground/50 transition-all">
-                Browse Stocks to Buy Your First
-              </Link>
-          </div>
-        )}
-      </div>
+        </Section>
+      )}
+    </>
+  );
+}
 
-      {/* Transactions */}
-      <div className="overflow-hidden rounded-2xl border border-border/40 bg-card">
-        <div className="p-6 border-b border-border/40">
-          <h2 className="text-xl font-semibold font-display tracking-tight text-foreground">Transaction History</h2>
-          <p className="mt-1 text-sm text-muted-foreground font-mono">{transactions.length} transactions</p>
-        </div>
-        {transactions.length > 0 ? (
-          <div className="divide-y divide-border/40">
-            {transactions.map((tx) => (
-              <div key={tx.id} className="px-6 py-4 flex items-center justify-between hover:bg-background/40 transition-colors">
-                <div className="flex items-center gap-4">
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center ${tx.type === 'BUY' ? 'bg-success/20' : 'bg-error/20'
-                    }`}>
-                    {tx.type === 'BUY' ? (
-                      <TrendingUp className="w-5 h-5 text-success" />
-                    ) : (
-                      <TrendingDown className="w-5 h-5 text-error" />
-                    )}
-                  </div>
-                  <div>
-                    <p className="font-medium text-foreground">{tx.stockSymbol}</p>
-                    <p className="text-sm text-muted-foreground">
-                      <span className={tx.type === 'BUY' ? 'text-success' : 'text-error'}>{tx.type}</span>
-                      {' '}• <span className="font-mono">{tx.quantity}</span> shares
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className="font-medium text-foreground font-mono">{formatINR(tx.price * tx.quantity)}</p>
-                  <p className="text-sm text-muted-foreground font-mono">{new Date(tx.timestamp).toLocaleDateString()}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="p-12 text-center">
-            <Search className="w-12 h-12 mx-auto text-muted-foreground/20 mb-4" />
-            <h3 className="text-lg font-semibold font-display mb-2 text-foreground">No transactions yet</h3>
-            <p className="text-muted-foreground">Place your first trade to see transaction history here</p>
-          </div>
-        )}
+function RiskSplit({ risk }: { risk: PortfolioRisk }) {
+  const most = Math.max(...risk.parts.flatMap((p) => [p.weight, p.riskShare]));
+  const top = risk.parts[0];
+  const calm = [...risk.parts].sort((a, b) => a.riskShare - a.weight - (b.riskShare - b.weight))[0];
+  return (
+    <Section id="risk" title="Where your risk comes from" note="Your money and your risk are rarely split the same way. A holding adds more risk when it swings hard and moves in step with the rest.">
+      <div className="mb-2 flex gap-5 text-sm text-soft">
+        <span className="inline-flex items-center gap-2"><span className="h-2 w-4 bg-c1" />Share of money</span>
+        <span className="inline-flex items-center gap-2"><span className="h-2 w-4 bg-c2" />Share of risk</span>
       </div>
-    </div>
+      <div>
+        {risk.parts.map((p) => (
+          <div key={p.symbol} className="grid grid-cols-[6.6rem_1fr] items-center gap-x-4 border-t border-line py-3 sm:grid-cols-[8rem_1fr_11rem]">
+            <Link href={`/dashboard/stocks/${p.symbol}`} className="text-[15px] font-medium underline-offset-4 hover:underline">{p.symbol}</Link>
+            <div className="space-y-1">
+              {[{ v: p.weight, c: "rgb(var(--c1))" }, { v: p.riskShare, c: "rgb(var(--c2))" }].map((b, i) => (
+                <div key={i} className="grid grid-cols-[1fr_2.8rem] items-center gap-3">
+                  <Bar value={Math.max(b.v, 0) / most} color={b.c} className="bg-transparent" />
+                  <span className="text-right text-sm tabular-nums">{formatPercent(b.v, 0)}</span>
+                </div>
+              ))}
+            </div>
+            <div className="hidden text-right text-sm text-soft sm:block">Volatility {formatPercent(p.volatility, 0)}<br />Beta {p.beta.toFixed(2)}</div>
+          </div>
+        ))}
+      </div>
+      {risk.parts.length > 1 && (
+        <p className="mt-5 max-w-3xl leading-relaxed text-soft">
+          <span className="text-ink">{top.symbol} is {formatPercent(top.weight, 0)} of the money and {formatPercent(top.riskShare, 0)} of the risk.</span>{" "}
+          {calm.symbol !== top.symbol && calm.riskShare < calm.weight && <>{calm.symbol} works the other way: {formatPercent(calm.weight, 0)} of the money, {formatPercent(Math.max(calm.riskShare, 0), 0)} of the risk. </>}
+          Holding them together makes your stocks swing {formatPercent(risk.diversification, 0)} less than they would if they all moved in step.
+        </p>
+      )}
+    </Section>
+  );
+}
+
+function Together({ risk, minute }: { risk: PortfolioRisk; minute: number }) {
+  const names = risk.parts.map((p) => p.symbol);
+  const values = useMemo(() => correlationMatrix(risk.parts.map((p) => p.symbol), minute), [risk, minute]);
+  let pair = { a: names[0], b: names[1], v: -2 };
+  values.forEach((row, r) => row.forEach((v, c) => { if (c > r && v > pair.v) pair = { a: names[r], b: names[c], v }; }));
+  return (
+    <Section id="together" title="How they move together" note="1 means two stocks rise and fall in step. Near 0 means one tells you little about the other, which is what spreads risk.">
+      <Heatmap names={names} values={values} />
+      <p className="mt-4 text-soft"><span className="text-ink">{pair.a} and {pair.b} are the closest pair, at {pair.v.toFixed(2)}.</span> Swapping one of them for something less alike would spread your risk most.</p>
+    </Section>
+  );
+}
+
+function Stress({ risk }: { risk: PortfolioRisk }) {
+  const [move, setMove] = useState(-20);
+  const scenarios = [...FALLS.map((f) => ({ ...f, loss: stressLoss(risk, f.move) })), { name: "Your own test", move: move / 100, loss: stressLoss(risk, move / 100) }];
+  const worst = risk.total;
+  return (
+    <Section id="stress" title="If the market fell" note="Each holding is moved by its beta times the market's fall. In a real crash stocks tend to move together more than usual, so treat these as mild.">
+      <div className="grid gap-x-14 gap-y-8 lg:grid-cols-[1.6fr_1fr]">
+        <div>
+          {scenarios.map((s) => (
+            <div key={s.name} className={cn("grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 border-t border-line py-3.5 sm:grid-cols-[13rem_1fr_7rem]", s.name === "Your own test" && "font-medium")}>
+              <span>{s.name} <span className="text-soft">{formatPercent(s.move, 0)}</span></span>
+              <Bar value={-s.loss / worst} color="rgb(var(--c2))" className="order-last col-span-2 self-center sm:order-none sm:col-span-1" />
+              <span className="text-right tabular-nums">−{formatWholeINR(-s.loss)}</span>
+            </div>
+          ))}
+        </div>
+        <div>
+          <Slider label="Market falls by" value={-move} min={5} max={70} step={5} onChange={(v) => setMove(-v)} format={(v) => `${v}%`} />
+          <p className="mt-4 leading-relaxed text-soft">
+            You would have about <span className="font-medium text-ink">{formatWholeINR(risk.total + scenarios[3].loss)}</span> left, a fall of {formatPercent(-scenarios[3].loss / risk.total)}. To get back to today you would then need a rise of {formatPercent(risk.total / (risk.total + scenarios[3].loss) - 1)}.
+          </p>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+function Mix({ risk, cash, minute }: { risk: PortfolioRisk; cash: number; minute: number }) {
+  const total = risk.total;
+  const current = useMemo(() => Object.fromEntries(risk.parts.map((p) => [p.symbol, Math.round((p.value / risk.total) * 100)])), [risk]);
+  const [chosen, setChosen] = useState<Record<string, number> | null>(null);
+  const weights = chosen ?? current;
+  const names = Object.keys(weights).sort();
+  const used = names.reduce((sum, n) => sum + weights[n], 0);
+
+  const next = useMemo(
+    () => (chosen ? portfolioRisk(Object.entries(chosen).map(([symbol, w]) => ({ symbol, value: (total * w) / 100 })), total * (1 - used / 100), minute) : risk),
+    [chosen, total, used, minute, risk]
+  );
+  const change = (name: string, value: number) => setChosen({ ...weights, [name]: Math.min(value, 100 - (used - weights[name])) });
+  const spread = (score: (symbol: string) => number) => {
+    const invested = used || 100;
+    const sum = names.reduce((s, n) => s + score(n), 0);
+    setChosen(Object.fromEntries(names.map((n) => [n, Math.floor((invested * score(n)) / sum)])));
+  };
+  const vol = (symbol: string) => risk.parts.find((p) => p.symbol === symbol)!.volatility;
+  const rows = [
+    { name: "Volatility", was: formatPercent(risk.volatility), will: formatPercent(next?.volatility ?? 0) },
+    { name: "Beta", was: risk.beta.toFixed(2), will: (next?.beta ?? 0).toFixed(2) },
+    { name: "A bad day, 1 in 20", was: formatLoss(risk.dayVar), will: formatLoss(next?.dayVar ?? 0) },
+    { name: "Spread like", was: `${risk.effectiveHoldings.toFixed(1)} stocks`, will: `${(next?.effectiveHoldings ?? 0).toFixed(1)} stocks` },
+    { name: "Cash", was: formatWholeINR(cash), will: formatWholeINR(chosen ? total * (1 - used / 100) : cash) },
+  ];
+
+  return (
+    <Section id="mix" title="Try a different mix" note="Move the shares and watch the risk change. Nothing is bought or sold here.">
+      <div className="grid gap-x-14 gap-y-8 lg:grid-cols-[1.6fr_1fr]">
+        <div>
+          <div className="mb-4 flex flex-wrap gap-2">
+            <button className="btn-line min-h-[38px] px-3 text-sm" onClick={() => spread(() => 1)}>Equal amounts</button>
+            <button className="btn-line min-h-[38px] px-3 text-sm" onClick={() => spread((s) => 1 / vol(s))}>Less in the ones that swing most</button>
+            {chosen && <button className="px-3 text-sm text-soft underline-offset-4 hover:underline" onClick={() => setChosen(null)}>Back to what you hold</button>}
+          </div>
+          <div className="grid gap-x-10 sm:grid-cols-2">
+            {names.map((name) => <Slider key={name} label={name} value={weights[name]} min={0} max={100} step={1} onChange={(v) => change(name, v)} format={(v) => `${v}%`} />)}
+          </div>
+        </div>
+        <table className="self-start text-[15px] tabular-nums">
+          <thead><tr className="text-sm text-soft"><th className="pb-2 text-left font-medium">Measure</th><th className="pb-2 text-right font-medium">Now</th><th className="pb-2 text-right font-medium">This mix</th></tr></thead>
+          <tbody>{rows.map((r) => <tr key={r.name} className="border-t border-line"><th scope="row" className="py-2.5 text-left font-normal text-soft">{r.name}</th><td className="text-right text-soft">{r.was}</td><td className="text-right font-medium">{r.will}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </Section>
   );
 }

@@ -1,183 +1,54 @@
 "use client";
 
 import { useState } from "react";
-import { useAuth } from "@/lib/auth-context";
+import { Choice, Loading, PageHead, Problem, Signed } from "@/components/app/parts";
 import { useApi } from "@/hooks/use-api";
-import { api, type LeaderboardRow, type LeaderboardType } from "@/lib/api";
-import { formatWholeINR } from "@/lib/format";
-import { Trophy, TrendingUp, Target } from "lucide-react";
+import { api, type LeaderboardType } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import { formatPercent, formatWholeINR } from "@/lib/format";
+import { STARTING_BALANCE } from "@/lib/portfolio";
+import { cn } from "@/lib/utils";
+
+const TABS: { value: LeaderboardType; label: string; column: string; note: string }[] = [
+  { value: "portfolio", label: "Account value", column: "Worth", note: "Everyone starts with ₹1,00,000. A big number can come from skill, luck or a lot of risk, and this list can't tell you which." },
+  { value: "points", label: "Points", column: "Points", note: "From lessons, quizzes and challenges." },
+  { value: "challenges", label: "Challenges", column: "Finished", note: "How many challenges each person has finished." },
+];
 
 export default function LeaderboardPage() {
-  const { user: currentUser } = useAuth();
+  const { user } = useAuth();
   const [tab, setTab] = useState<LeaderboardType>("portfolio");
-  const { data = [], error, loading } = useApi(`leaderboard:${tab}`, () => api.leaderboard(tab));
-
-  const formatScore = ({ score }: LeaderboardRow) => {
-    if (tab === "portfolio") return formatWholeINR(score);
-    return tab === "points" ? `${score.toLocaleString("en-IN")} pts` : String(score);
-  };
-
-  const getScoreLabel = () => {
-    if (tab === "portfolio") return "Portfolio Value";
-    if (tab === "points") return "Total Points";
-    return "Challenges";
-  };
-
-  const tabs = [
-    { id: "portfolio", label: "Portfolio", icon: TrendingUp },
-    { id: "points", label: "Points", icon: Trophy },
-    { id: "challenges", label: "Challenges", icon: Target }
-  ];
-
-  const getInitials = (name: string) =>
-    name.split(/\s+/).map((word) => word[0]).join("").toUpperCase().slice(0, 2);
-
-  const top3 = data.slice(0, 3);
-  const rest = data.slice(3);
+  const { data, error, loading, reload } = useApi(`leaderboard:${tab}`, () => api.leaderboard(tab));
+  const current = TABS.find((item) => item.value === tab)!;
+  const me = data?.find((row) => row.id === user?.id);
 
   return (
-    <div className="space-y-8 font-sans">
-      {/* Header */}
-      <div>
-        <h1 className="text-4xl font-bold text-foreground font-display tracking-tight">Leaderboard</h1>
-        <p className="text-muted-foreground mt-2">Top performers ranked by performance</p>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex gap-2">
-        {tabs.map((t) => {
-          const isActive = tab === t.id;
-          const Icon = t.icon;
-          return (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id as typeof tab)}
-              className={`px-4 py-2 rounded flex items-center gap-2 text-sm font-semibold transition-all active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-foreground/50 focus-visible:outline-none ${isActive
-                  ? 'bg-foreground text-background hover:brightness-110'
-                  : 'bg-card text-muted-foreground border border-border/40 hover:text-foreground hover:bg-accent'
-                }`}
-            >
-              <Icon className="w-4 h-4" />
-              {t.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {loading ? (
-        <div className="space-y-6">
-          <div className="flex items-end justify-center gap-4 py-8">
-            <div className="w-24 h-28 bg-card border border-border/40 rounded-t-xl animate-pulse" />
-            <div className="w-28 h-36 bg-card border border-border/40 rounded-t-xl animate-pulse" />
-            <div className="w-24 h-24 bg-card border border-border/40 rounded-t-xl animate-pulse" />
-          </div>
-          <div className="space-y-3">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-14 bg-card border border-border/40 rounded animate-pulse" />
-            ))}
-          </div>
-        </div>
-      ) : data.length === 0 ? (
-        <div className="text-center py-16 rounded-2xl bg-card border border-border/40">
-          <Trophy className="w-12 h-12 mx-auto text-muted-foreground/20 mb-4" />
-          <p className="text-muted-foreground">{error ?? "No rankings yet. Be the first."}</p>
-        </div>
+    <>
+      <PageHead title="Leaderboard">{!loading && me && data!.length > 1 ? `You are number ${me.rank} of ${data!.length}.` : current.note}</PageHead>
+      <Choice label="Rank by" value={tab} onChange={setTab} options={TABS} />
+      {loading ? <Loading /> : !data ? <Problem message={error} retry={reload} /> : data.length === 0 ? (
+        <p className="border-t border-ink/80 pt-6 text-lg text-soft">Nobody is on this list yet.</p>
       ) : (
-        <>
-          {/* Podium - Top 3 */}
-          {top3.length >= 3 && (
-            <div className="flex items-end justify-center gap-3 py-4">
-              {/* 2nd Place */}
-              <div className="flex flex-col items-center">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-b from-foreground/10 to-transparent border border-border/40 flex items-center justify-center text-muted-foreground font-semibold mb-2">
-                  {getInitials(top3[1].name)}
-                </div>
-                <p className="text-sm font-semibold text-foreground mb-1 truncate max-w-[80px] font-sans">
-                  {top3[1].name}
-                </p>
-                <p className="text-xs text-muted-foreground mb-2 font-mono">{formatScore(top3[1])}</p>
-                <div className="w-20 h-20 bg-gradient-to-t from-card to-foreground/5 rounded-t-lg flex items-center justify-center border-t border-x border-border/40">
-                  <span className="text-2xl font-bold text-muted-foreground/30 font-display">2</span>
-                </div>
-              </div>
-
-              {/* 1st Place */}
-              <div className="flex flex-col items-center -mt-4">
-                <div className="w-14 h-14 rounded-full bg-gradient-to-b from-foreground/20 to-foreground/5 border border-foreground flex items-center justify-center text-foreground font-bold mb-2 shadow-lg shadow-foreground/5">
-                  {getInitials(top3[0].name)}
-                </div>
-                <p className="text-sm font-bold text-foreground mb-1 truncate max-w-[90px] font-sans">
-                  {top3[0].name}
-                </p>
-                <p className="text-xs text-muted-foreground mb-2 font-mono">{formatScore(top3[0])}</p>
-                <div className="w-24 h-28 bg-gradient-to-t from-card to-foreground/10 rounded-t-lg flex items-center justify-center border-t-2 border-t-white border-x border-border/40 shadow-xl shadow-foreground/5">
-                  <span className="text-3xl font-bold text-foreground font-display">1</span>
-                </div>
-              </div>
-
-              {/* 3rd Place */}
-              <div className="flex flex-col items-center">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-b from-foreground/10 to-transparent border border-border/40 flex items-center justify-center text-muted-foreground font-semibold mb-2">
-                  {getInitials(top3[2].name)}
-                </div>
-                <p className="text-sm font-semibold text-foreground mb-1 truncate max-w-[80px] font-sans">
-                  {top3[2].name}
-                </p>
-                <p className="text-xs text-muted-foreground mb-2 font-mono">{formatScore(top3[2])}</p>
-                <div className="w-20 h-16 bg-gradient-to-t from-card to-foreground/5 rounded-t-lg flex items-center justify-center border-t border-x border-border/40">
-                  <span className="text-2xl font-bold text-muted-foreground/30 font-display">3</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Rest of Leaderboard */}
-          <div className="rounded-2xl border border-border/40 bg-card overflow-hidden">
-            <div className="p-4 border-b border-border/40 bg-background/20 flex items-center justify-between">
-              <span className="text-sm text-muted-foreground font-semibold">Rank</span>
-              <span className="text-sm text-muted-foreground font-semibold">{getScoreLabel()}</span>
-            </div>
-
-            <div className="divide-y divide-border/40">
-              {(top3.length < 3 ? data : rest).map((user, i) => {
-                const rank = top3.length < 3 ? i + 1 : i + 4;
-                const isCurrentUser = currentUser?.id === user.id;
-
+        <div>
+          <table className="table-plain w-full">
+            <thead><tr><th className="w-16">Rank</th><th>Name</th><th className="num">{current.column}</th>{tab === "portfolio" && <th className="num">Since the start</th>}</tr></thead>
+            <tbody>
+              {data.map((row) => {
+                const mine = row.id === user?.id;
                 return (
-                  <div
-                    key={user.id}
-                    className={`flex items-center justify-between p-4 transition-colors ${isCurrentUser
-                        ? 'bg-primary/10'
-                        : 'hover:bg-background/40'
-                      }`}
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="w-8 h-8 flex items-center justify-center rounded bg-background border border-border/40">
-                        <span className="text-sm font-bold text-muted-foreground font-mono">#{rank}</span>
-                      </div>
-
-                      <div className="w-10 h-10 rounded-full bg-background border border-border/40 flex items-center justify-center text-muted-foreground font-semibold text-sm">
-                        {getInitials(user.name)}
-                      </div>
-
-                      <div>
-                        <p className="font-semibold text-foreground">
-                          {user.name}
-                          {isCurrentUser && (
-                            <span className="ml-2 text-xs font-mono text-primary bg-primary/20 px-2 py-0.5 rounded">You</span>
-                          )}
-                        </p>
-                      </div>
-                    </div>
-
-                    <p className="font-bold text-foreground font-mono">{formatScore(user)}</p>
-                  </div>
+                  <tr key={row.id} className={cn(mine && "bg-brand/[0.06]")} aria-current={mine || undefined}>
+                    <td className={cn("tabular-nums", row.rank <= 3 ? "text-[1.35rem] font-semibold tracking-[-0.03em]" : "text-soft")}>{row.rank}</td>
+                    <td className="w-full max-w-0 truncate font-medium">{row.name}{mine && <span className="ml-2 text-brand">You</span>}</td>
+                    <td className="num font-medium">{tab === "portfolio" ? formatWholeINR(row.score) : row.score.toLocaleString("en-IN")}</td>
+                    {tab === "portfolio" && <td className="num"><Signed value={Math.round((row.score / STARTING_BALANCE - 1) * 1000) / 1000} format={(v) => formatPercent(v)} /></td>}
+                  </tr>
                 );
               })}
-            </div>
-          </div>
-        </>
+            </tbody>
+          </table>
+          {me && data.length > 1 && <p className="mt-5 max-w-2xl text-[15px] leading-relaxed text-soft">{current.note}</p>}
+        </div>
       )}
-    </div>
+    </>
   );
 }

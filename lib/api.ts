@@ -1,5 +1,5 @@
 import type { Quote } from "./market";
-import type { HoldingInput, valuePortfolio } from "./portfolio";
+import type { ClosedTrade, HoldingInput, valuePortfolio } from "./portfolio";
 
 const TOKEN_KEY = "accessToken";
 
@@ -123,6 +123,7 @@ export type SavedSip = {
   durationMonths: number;
   expectedReturn: number;
 };
+export type PortfolioHistory = { points: { time: number; value: number; index: number }[]; closed: ClosedTrade[] };
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 
 type Session = { accessToken: string };
@@ -136,6 +137,7 @@ export const api = {
     me: () => request<User>("/api/auth/me"),
   },
   dashboard: () => request<Dashboard>("/api/dashboard"),
+  history: () => request<PortfolioHistory>("/api/portfolio/history"),
   stocks: {
     list: () => request<{ stocks: Quote[] }>("/api/stocks/quote"),
     quote: (symbol: string) => request<Quote>(`/api/stocks/quote?symbol=${encodeURIComponent(symbol)}`),

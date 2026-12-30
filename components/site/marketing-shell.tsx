@@ -1,14 +1,13 @@
-import { SiteHeader } from "@/components/site/site-header";
-import { SiteFooter } from "@/components/site/site-footer";
-import { SmoothScroll } from "@/components/motion/smooth-scroll";
+import type { ReactNode } from "react";
+import { SiteFooter } from "./site-footer";
+import { SiteHeader } from "./site-header";
 
-/** Shared chrome for public pages: floating header, smooth scroll, footer. */
-export function MarketingShell({ children }: { children: React.ReactNode }) {
+/** Header and footer for the public pages. */
+export function MarketingShell({ children }: { children: ReactNode }) {
   return (
-    <div className="grain relative min-h-screen overflow-x-clip">
-      <SmoothScroll />
+    <div className="min-h-screen">
       <SiteHeader />
-      <div className="pt-28 sm:pt-32">{children}</div>
+      {children}
       <SiteFooter />
     </div>
   );

@@ -57,3 +57,41 @@ export function valuePortfolio(cash: Numeric, holdings: HoldingInput[], now = Da
     pnlPercent: round2((pnl / STARTING_BALANCE) * 100),
   };
 }
+
+export type Trade = {
+  id: number;
+  stockSymbol: string;
+  type: "BUY" | "SELL";
+  quantity: number;
+  price: number;
+  timestamp: string | Date;
+};
+
+export type ClosedTrade = {
+  id: number;
+  symbol: string;
+  quantity: number;
+  /** Average price paid for the shares that were sold. */
+  cost: number;
+  price: number;
+  profit: number;
+  timestamp: string | Date;
+};
+
+/** The profit or loss locked in by each sale, against the average cost at that moment. Oldest first. */
+export function closedTrades(trades: Trade[]): ClosedTrade[] {
+  const held = new Map<string, { quantity: number; cost: number }>();
+  const closed: ClosedTrade[] = [];
+  const ordered = [...trades].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime() || a.id - b.id);
+  for (const { id, stockSymbol: symbol, type, quantity, price, timestamp } of ordered) {
+    const position = held.get(symbol) ?? { quantity: 0, cost: 0 };
+    if (type === "BUY") {
+      const total = position.quantity + quantity;
+      held.set(symbol, { quantity: total, cost: (position.quantity * position.cost + quantity * price) / total });
+    } else {
+      closed.push({ id, symbol, quantity, cost: round2(position.cost), price, profit: round2((price - position.cost) * quantity), timestamp });
+      held.set(symbol, { ...position, quantity: Math.max(position.quantity - quantity, 0) });
+    }
+  }
+  return closed;
+}

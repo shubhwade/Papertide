@@ -10,7 +10,7 @@ Technical Analysis is the study of historical market price action and volume pat
 
 ## Three Core Assumptions of Technical Analysis
 1. **The Market Discounts Everything:** All public and private information, earnings results, macroeconomic data, and investor emotions are already reflected in the stock's current price.
-2. **Prices Move in Trends:** Prices rarely move in random patterns. Instead, they move in established trends (Uptrends, Downtrends, or Sideways ranges) that tend to persist until a reversal occurs.
+2. **Prices Move in Trends:** Chartists hold that prices move in established trends (Uptrends, Downtrends, or Sideways ranges) that tend to persist until a reversal occurs. Much academic research disagrees, and finds short-term moves close to random.
 3. **History Repeats Itself:** Human psychology is consistent. Fear and greed repeat over time, creating recognizable patterns on charts.
 
 ## Support and Resistance
@@ -25,9 +25,7 @@ Technical Analysis is the study of historical market price action and volume pat
 ## Volume Analysis
 Volume acts as a confirmation indicator for price action:
 - **Price Rising + Volume Rising:** Indicates strong buying interest (Strong Uptrend - Buy Signal).
-- **Price Rising + Volume Falling:** Indicates weak buying interest (Weak Uptrend - Caution).
-
-**Reading Time: 30 minutes**`,
+- **Price Rising + Volume Falling:** Indicates weak buying interest (Weak Uptrend - Caution).`,
         infographicURL: null
     },
     {
@@ -52,9 +50,7 @@ Candlestick charts are a visual representation of price action over a specific t
   - **Bearish Engulfing:** A large red candle that completely engulfs the preceding small green candle.
 
 ## Doji (Indecision)
-A **Doji** is a candlestick where the Open and Close prices are virtually identical, leaving a tiny body with upper and lower wicks. It represents equilibrium and indecision between buyers and sellers.
-
-**Reading Time: 30 minutes**`,
+A **Doji** is a candlestick where the Open and Close prices are virtually identical, leaving a tiny body with upper and lower wicks. It represents equilibrium and indecision between buyers and sellers.`,
         infographicURL: null
     },
     {
@@ -76,9 +72,7 @@ RSI is a momentum oscillator that measures the speed and change of price movemen
 - **Oversold (RSI < 30):** Indicates the stock may have fallen too fast and could be due for a rebound.
 
 ## MACD (Moving Average Convergence Divergence)
-MACD is a trend-following momentum indicator that shows the relationship between two moving averages (typically the 12-period and 26-period EMAs). Crossovers of the MACD line and the Signal line help identify momentum shifts.
-
-**Reading Time: 30 minutes**`,
+MACD is a trend-following momentum indicator that shows the relationship between two moving averages (typically the 12-period and 26-period EMAs). Crossovers of the MACD line and the Signal line help identify momentum shifts.`,
         infographicURL: null
     },
     {
@@ -97,12 +91,10 @@ Fundamental Analysis is the process of evaluating a company's financial statemen
 - **Price-to-Earnings (P/E) Ratio:** Price per share divided by Earnings Per Share (EPS). Shows how much investors pay for every rupee of earnings.
 - **Price-to-Book (P/B) Ratio:** Share price divided by Book Value per share. Common for asset-heavy businesses like banks.
 - **Return on Equity (ROE):** Net income divided by shareholder equity. Measures how efficiently a company uses equity capital to generate profits.
-- **Debt-to-Equity (D/E) Ratio:** Total liabilities divided by shareholder equity. Indicates a company's leverage. A D/E ratio above 1.5 or 2 can indicate high debt risk.
+- **Debt-to-Equity (D/E) Ratio:** Total debt divided by shareholder equity. Indicates a company's leverage. A D/E ratio above 1.5 or 2 can indicate high debt risk.
 
 ## Qualitative Factors (The Economic Moat)
-An **Economic Moat** is a company's sustainable competitive advantage that protects its market share from competitors. Examples include a strong brand (e.g., Titan, Nestlé), cost advantages, or high switching costs for customers.
-
-**Reading Time: 30 minutes**`,
+An **Economic Moat** is a company's sustainable competitive advantage that protects its market share from competitors. Examples include a strong brand (e.g., Titan, Nestlé), cost advantages, or high switching costs for customers.`,
         infographicURL: null
     },
     {
@@ -125,9 +117,7 @@ DCF models estimate a company's value based on its projected future cash flows, 
 - **Step 3:** Calculate the present value of those future cash flows to determine the intrinsic value.
 
 ## Margin of Safety
-Coined by Benjamin Graham, the **Margin of Safety** is the practice of purchasing a stock only when its market price is significantly below its calculated intrinsic value (e.g., buying a stock valued at ₹150 for ₹100). This discount provides a buffer against forecasting errors or market downturns.
-
-**Reading Time: 30 minutes**`,
+Coined by Benjamin Graham, the **Margin of Safety** is the practice of purchasing a stock only when its market price is significantly below its calculated intrinsic value (e.g., buying a stock valued at ₹150 for ₹100). This discount provides a buffer against forecasting errors or market downturns.`,
         infographicURL: null
     },
     {
@@ -150,9 +140,7 @@ Asset allocation is the process of dividing your investment capital among differ
 - **Security Limits:** Avoid over-concentrating in a single stock. A common rule is to limit any individual stock holding to **5% to 8%** of your total portfolio value.
 
 ## Rebalancing
-Over time, market movements will alter your asset allocation (e.g., a stock market rally might increase your equity allocation from 60% to 75%). Rebalancing is the practice of selling assets that have grown beyond their target allocation and buying assets that are under-allocated, restoring your original risk profile.
-
-**Reading Time: 30 minutes**`,
+Over time, market movements will alter your asset allocation (e.g., a stock market rally might increase your equity allocation from 60% to 75%). Rebalancing is the practice of selling assets that have grown beyond their target allocation and buying assets that are under-allocated, restoring your original risk profile.`,
         infographicURL: null
     },
     {
@@ -171,9 +159,7 @@ Sector analysis involves studying specific industries to understand their growth
 
 ## Cyclical vs. Defensive Sectors
 - **Cyclical Sectors:** Industries that perform well when the economy is growing but experience declines during recessions (e.g., Metals, Auto, Real Estate).
-- **Defensive Sectors:** Industries that produce essential goods and services. They maintain stable revenues regardless of the economic climate (e.g., FMCG, Utilities, Healthcare).
-
-**Reading Time: 30 minutes**`,
+- **Defensive Sectors:** Industries that produce essential goods and services. They maintain stable revenues regardless of the economic climate (e.g., FMCG, Utilities, Healthcare).`,
         infographicURL: null
     },
     {
@@ -194,9 +180,7 @@ Before applying for an IPO, evaluate:
 1. **Red Herring Prospectus (RHP):** Review the company's financial history, growth trajectory, debt levels, and key risks.
 2. **Object of the Issue:** Verify how the company plans to use the IPO proceeds. Capital used for debt reduction or capital expenditure is generally positive, while capital used purely to exit early venture capitalists (Offer for Sale - OFS) requires closer scrutiny.
 3. **Valuation Multiples:** Compare the IPO pricing with listed peers to ensure it is not overpriced.
-4. **Subscription Status & GMP:** Check institutional subscription numbers and the Grey Market Premium (GMP) to gauge demand.
-
-**Reading Time: 30 minutes**`,
+4. **Subscription Status & GMP:** Check institutional subscription numbers and the Grey Market Premium (GMP) to gauge demand.`,
         infographicURL: null
     },
     {
@@ -216,9 +200,7 @@ Dividend investing focuses on building a portfolio of stocks that pay consistent
 ## Dividend Metrics
 - **Dividend Yield:** The annual dividend per share divided by the current share price, expressed as a percentage.
   $$\\text{Dividend Yield} = \\left( \\frac{\\text{Annual Dividend Per Share}}{\\text{Current Share Price}} \\right) \\times 100$$
-- **Dividend Payout Ratio:** The percentage of net income paid out as dividends. A ratio below 60% is generally sustainable, while a ratio close to 100% may leave too little capital for reinvestment.
-
-**Reading Time: 30 minutes**`,
+- **Dividend Payout Ratio:** The percentage of net income paid out as dividends. A ratio below 60% is generally sustainable, while a ratio close to 100% may leave too little capital for reinvestment.`,
         infographicURL: null
     },
     {
@@ -238,9 +220,7 @@ An Annual Report is a comprehensive corporate publication that details a company
 ## Key Red Flags
 - **Frequent Auditor Resignations:** Can signal accounting disputes or internal control issues.
 - **High Related-Party Transactions:** Transactions between the company and its promoters or subsidiaries that may transfer value away from retail shareholders.
-- **Unusual Accounting Policy Changes:** Changes in depreciation methods or revenue recognition that artificially inflate reported profits.
-
-**Reading Time: 30 minutes**`,
+- **Unusual Accounting Policy Changes:** Changes in depreciation methods or revenue recognition that artificially inflate reported profits.`,
         infographicURL: null
     }
 ];

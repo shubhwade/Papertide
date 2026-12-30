@@ -1,31 +1,19 @@
 import Link from "next/link";
-import { ArrowLeft, BookOpen } from "lucide-react";
-import { LogoMark } from "@/components/brand/logo";
+import { Logo } from "@/components/brand/logo";
+import { WaveField } from "@/components/visual/wave-field";
 
 export default function NotFound() {
   return (
-    <div className="grain relative flex min-h-screen items-center justify-center overflow-hidden p-6">
-      <div aria-hidden className="bg-grid mask-radial absolute inset-0 opacity-70" />
-      <div aria-hidden className="pointer-events-none absolute select-none text-[38vw] font-semibold leading-none tracking-[-0.08em] text-foreground/[0.04]">
-        404
-      </div>
-      <div className="relative max-w-md text-center">
-        <div className="mx-auto mb-8 w-fit animate-float">
-          <LogoMark size={56} />
-        </div>
-        <h1 className="display text-5xl">This page took a dip.</h1>
-        <p className="mt-4 text-muted-foreground">
-          The page you&apos;re looking for doesn&apos;t exist or has moved. Unlike the market, this one won&apos;t recover on its own.
-        </p>
-        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-          <Link href="/" className="btn-primary h-11">
-            <ArrowLeft className="h-4 w-4" /> Back home
-          </Link>
-          <Link href="/docs" className="btn-secondary h-11">
-            <BookOpen className="h-4 w-4" /> Read the docs
-          </Link>
+    <main className="on-deep relative isolate flex min-h-screen flex-col overflow-hidden bg-hero text-on-hero">
+      <div className="absolute inset-0 -z-10"><WaveField /></div>
+      <div className="site-width flex flex-1 flex-col items-start justify-between gap-16 py-8 sm:py-12">
+        <Link href="/" aria-label="Papertide home"><Logo /></Link>
+        <div>
+          <h1 className="text-[clamp(2.9rem,8vw,7.5rem)] font-semibold leading-[0.94] tracking-[-0.055em]">This page<br />has gone out.</h1>
+          <p className="mt-6 max-w-md text-[1.15rem] leading-relaxed text-soft-hero">It has moved or never existed. Unlike the tide, it won&apos;t be back.</p>
+          <div className="mt-8 flex flex-wrap gap-3"><Link href="/" className="btn-hero">Go to the start</Link><Link href="/docs" className="btn-hero-line">Read the guide</Link></div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

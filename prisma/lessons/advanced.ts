@@ -9,23 +9,23 @@ export const ADVANCED_LESSONS: LessonData[] = [
 A futures contract is a standardized legal agreement to buy or sell a specific asset at a predetermined price on a specified future date. Futures are derivative instruments, meaning their value is derived from an underlying asset (e.g., Nifty 50 Index, TCS shares).
 
 ## Key Concepts in Futures
-- **Lot Size:** Futures are traded in standardized contract sizes, not individual shares. For example, the **Nifty Futures lot size is 50 units**.
-- **Margin Requirement:** Traders do not pay the full contract value. Instead, they deposit an initial margin, typically ranging from **15% to 50% of the total contract value**, as collateral.
-- **Expiry Day:** All contracts have a fixed life. In India, equity and index derivative contracts expire on the **last Thursday of the contract month**.
+- **Lot Size:** Futures are traded in standardized contract sizes, not individual shares. For example, the **Nifty Futures lot size is 65 units** (from January 2026). The exchange revises it from time to time.
+- **Margin Requirement:** Traders do not pay the full contract value. Instead, they deposit an initial margin, often around **15% of the contract value for an index and up to 50% for a volatile stock**, as collateral.
+- **Expiry Day:** All contracts have a fixed life. On the NSE, monthly contracts expire on the **last Tuesday of the contract month** (it was Thursday until August 2025).
 - **Mark-to-Market (MTM):** An automated daily settlement process. At the end of each trading day, open positions are valued at the closing price, and profit or loss is settled in cash.
 
 ## Leverage Mechanics
 Leverage allows you to control large positions with relatively small capital.
 *Example:*
-- Buy 1 Lot of Nifty Futures at 19,550.
-- **Contract Value:** $19,550 \\times 50 = \\text{₹}9,77,500$.
-- **Required Margin:** ₹1,50,000 (~15% margin).
-- **Leverage:** $\\frac{\\text{₹}9,77,500}{\\text{₹}1,50,000} \\approx 6.67\\text{x}$.
-- If Nifty rises by 450 points (from 19,550 to 20,000):
-  $$\\text{Profit} = (20,000 - 19,550) \\times 50 = \\text{₹}22,500$$
-  This represents a **15% return on your margin capital** from a 2.3% move in the underlying index. However, a 450-point drop would result in a ₹22,500 loss.
+- Buy 1 Lot of Nifty Futures at 25,000.
+- **Contract Value:** $25,000 \\times 65 = \\text{₹}16,25,000$.
+- **Required Margin:** ₹2,50,000 (about 15% margin).
+- **Leverage:** $\\frac{\\text{₹}16,25,000}{\\text{₹}2,50,000} = 6.5\\text{x}$.
 
-**Reading Time: 60 minutes**`,
+If Nifty rises by 450 points (from 25,000 to 25,450):
+$$\\text{Profit} = (25,450 - 25,000) \\times 65 = \\text{₹}29,250$$
+
+This is an **11.7% return on the margin** from a 1.8% move in the index. A 450-point fall would lose the same ₹29,250, and a fall of about 15% would lose the whole margin.`,
         infographicURL: null
     },
     {
@@ -33,7 +33,7 @@ Leverage allows you to control large positions with relatively small capital.
         category: "ADVANCED",
         content: `# Options Fundamentals
 
-An option is a derivative contract that gives the buyer the right (but not the obligation) to buy or sell an underlying asset at a pre-set price on or before a specified date. The seller of the option is obligated to fulfill the contract if the buyer exercises their right.
+An option is a derivative contract that gives the buyer the right (but not the obligation) to buy or sell an underlying asset at a pre-set price on a specified date. NSE options are European style, so they can only be exercised at expiry, though you can sell the contract before then. The seller of the option is obligated to fulfill the contract if the buyer exercises their right.
 
 ## Types of Options
 - **Call Option (CE):** Gives the buyer the right to **BUY** the underlying asset. You buy calls when you expect the market to rise (bullish outlook).
@@ -45,15 +45,13 @@ An option is a derivative contract that gives the buyer the right (but not the o
 - **Expiration Date:** The date on which the option contract becomes invalid.
 
 ## Risk and Reward Profiles
-- **Option Buyers:** Have limited risk (capped at the premium paid) and unlimited potential profit.
-- **Option Sellers (Writers):** Receive the premium upfront. They have limited potential profit (capped at the premium received) and unlimited risk if the market moves against them.
+- **Option Buyers:** Have limited risk (capped at the premium paid) and a large potential profit.
+- **Option Sellers (Writers):** Receive the premium upfront. They have limited potential profit (capped at the premium received) and a loss that can be many times larger. For a call seller it has no upper limit.
 
 ## The Option Greeks
 - **Delta:** Measures how much the option premium changes in response to a ₹1 move in the underlying asset's price.
 - **Theta:** Measures the rate of time decay, indicating how much the option's value decreases each day as it approaches expiration.
-- **Vega:** Measures the option's sensitivity to changes in implied volatility.
-
-**Reading Time: 60 minutes**`,
+- **Vega:** Measures the option's sensitivity to changes in implied volatility.`,
         infographicURL: null
     },
     {
@@ -64,13 +62,11 @@ An option is a derivative contract that gives the buyer the right (but not the o
 Advanced traders combine multiple option contracts (buying and selling calls and puts with different strike prices and expirations) to design strategies tailored to specific market conditions.
 
 ## Key Strategies
-- **Bull Call Spread:** Used when you have a moderately bullish outlook. You buy an In-the-Money (ITM) call and sell an Out-of-the-Money (OTM) call to reduce the net premium cost. It offers limited risk and limited reward.
+- **Bull Call Spread:** Used when you have a moderately bullish outlook. You buy an At- or In-the-Money (ATM or ITM) call and sell an Out-of-the-Money (OTM) call to reduce the net premium cost. It offers limited risk and limited reward.
 - **Bear Put Spread:** Used when you have a moderately bearish outlook. You buy an ITM put and sell an OTM put to offset costs.
 - **Long Straddle:** Used when you expect a major price move but are unsure of the direction (e.g., ahead of earnings or major policy announcements). You buy a call and a put at the same strike price.
 - **Covered Call:** A strategy where you hold a long position in a stock and sell OTM call options on that same stock to generate additional income.
-- **Protective Put:** Buying put options for a stock you already own. This acts as insurance, protecting your equity portfolio from downside market risk.
-
-**Reading Time: 60 minutes**`,
+- **Protective Put:** Buying put options for a stock you already own. This acts as insurance, protecting your equity portfolio from downside market risk.`,
         infographicURL: null
     },
     {
@@ -86,9 +82,7 @@ Derivative trading carries significant risk due to the leverage involved. Withou
 3. **Margin Buffer Management:** Leverage requirements can change quickly during high market volatility, leading to margin calls. A safe practice is to **keep at least 50% of your capital liquid as a margin buffer** rather than over-leveraging.
 
 ## Hedging Example
-*Scenario:* You hold an equity portfolio worth ₹10 Lakhs. You expect short-term market volatility due to macro events. Instead of liquidating your stocks, you can hedge by **shorting Nifty Futures** or buying put options. If the market drops by 10%, your equity portfolio loses ₹1,00,000, but your short futures position generates a matching profit, offsetting the net portfolio loss.
-
-**Reading Time: 60 minutes**`,
+*Scenario:* You hold an equity portfolio worth ₹10 Lakhs. You expect short-term market volatility due to macro events. Instead of liquidating your stocks, you can hedge by **shorting Nifty Futures** or buying put options. If the market drops by 10%, your equity portfolio loses ₹1,00,000, but a short futures position of the same size gains about as much, provided your portfolio moves in line with the index (a beta near 1). The hedge also cancels your gains if the market rises.`,
         infographicURL: null
     },
     {
@@ -99,7 +93,7 @@ Derivative trading carries significant risk due to the leverage involved. Withou
 Intraday trading is the practice of buying and selling financial instruments within the same trading session. All positions must be closed (squared off) before the market closes at 3:30 PM.
 
 ## Core Mechanics
-- **Leverage:** Brokers provide intraday traders with 5x to 20x leverage, allowing them to take larger positions with less margin.
+- **Leverage:** SEBI's margin rules cap intraday leverage in shares at about 5x. Even at 5x, a 2% move against you loses 10% of your money.
 - **Square-off Cutoff:** Open intraday positions that are not squared off by the trader are automatically closed by the broker (typically around **3:15 PM - 3:20 PM**), which may incur auto-square-off charges.
 - **MIS Order Type:** Intraday trades are placed using **Margin Intraday Square-off (MIS)** orders, indicating that the position is for intraday only.
 
@@ -109,9 +103,7 @@ Intraday trading is the practice of buying and selling financial instruments wit
 - **Scalping:** Making dozens of trades a day to capture small price movements, often lasting only seconds or minutes.
 
 ## The Reality of Day Trading
-Intraday trading is highly demanding and competitive. According to SEBI studies, **over 90% of retail intraday traders incur net losses**. Success requires emotional discipline, strict risk management, and a proven trading system.
-
-**Reading Time: 60 minutes**`,
+Intraday trading is highly demanding and competitive. According to SEBI studies, **about 7 in 10 individual intraday traders in shares lost money in FY2022-23**, and 93% of individual F&O traders lost money over FY2021-22 to FY2023-24. Success requires emotional discipline, strict risk management, and a proven trading system.`,
         infographicURL: null
     },
     {
@@ -126,17 +118,17 @@ Algorithmic (algo) trading uses computer programs to automate trading decisions 
 - **Systematic Trading Algorithms:** Automated systems that scan the market, generate buy/sell signals based on technical rules, and route orders to the broker API without human intervention.
 
 ## Simple Strategy Logic Example
-An algo program might be coded with the following logic:
-$$\\text{IF } \\text{RSI } < 30 \\text{ AND } \\text{MACD Line crosses above Signal Line: BUY 100 Shares}$$
-$$\\text{IF } \\text{RSI } > 70 \\text{ OR } \\text{Trailing Stop-Loss is hit: SELL position}$$
+A program might follow two rules:
+- **Buy** 100 shares if RSI is below 30 and the MACD line crosses above its signal line.
+- **Sell** if RSI is above 70 or the trailing stop-loss is hit.
+
+A rule that looks good on past prices often fails on new ones, because it was fitted to noise. Test it on data you did not use to design it, and subtract costs.
 
 ## Basic Requirements
 1. **Programming Knowledge:** Typically Python, C++, or specialized trading languages.
 2. **Broker API Access:** Interface credentials to route orders directly from your code to the exchange.
 3. **Historical Data:** Quality historical price and volume data to backtest your strategy for profitability.
-4. **Cloud Execution:** Running your scripts on a cloud server to ensure stable connectivity and low latency.
-
-**Reading Time: 60 minutes**`,
+4. **Cloud Execution:** Running your scripts on a cloud server to ensure stable connectivity and low latency.`,
         infographicURL: null
     },
     {
@@ -147,14 +139,14 @@ $$\\text{IF } \\text{RSI } > 70 \\text{ OR } \\text{Trailing Stop-Loss is hit: S
 Understanding taxation on investments is crucial for calculating your actual net returns. Capital gains tax rates in India depend on the asset class and holding period.
 
 ## Capital Gains Tax on Listed Equities
-- **Short-Term Capital Gains (STCG):** Applicable when shares are sold after a holding period of **less than 1 year**. Under the current tax structure, STCG is taxed at a flat rate of **15%** (excluding surcharges).
-- **Long-Term Capital Gains (LTCG):** Applicable when shares are held for **longer than 1 year** before sale. LTCG is taxed at **10%** on gains exceeding a threshold of **₹1 Lakh** in a financial year (gains up to ₹1 Lakh are tax-exempt).
+- **Short-Term Capital Gains (STCG):** For shares sold **within 12 months** of buying them. Taxed at a flat **20%**.
+- **Long-Term Capital Gains (LTCG):** For shares held for **more than 12 months**. Taxed at **12.5%** on the part of the year's gains above **₹1.25 Lakh**. The first ₹1.25 Lakh is exempt.
+
+These rates apply to sales from 23 July 2024. A 4% cess, and a surcharge at high incomes, come on top. Rates change with the Budget, so check them before you file.
 
 ## Tax Treatment of Trading Income
 - **Intraday Trading:** Classified as **Speculative Business Income**. It cannot be treated as capital gains. Gains are taxed at your applicable individual income tax slab rate. Speculative losses can only be offset against speculative profits and can be carried forward for 4 years.
-- **F&O Trading:** Classified as **Non-Speculative Business Income**. Expenses related to trading (e.g., brokerage, internet, computer depreciation) can be claimed as business deductions. Net profits are taxed at your individual slab rate. Net losses can be offset against other business incomes and carried forward for up to 8 years.
-
-**Reading Time: 60 minutes**`,
+- **F&O Trading:** Classified as **Non-Speculative Business Income**. Expenses related to trading (e.g., brokerage, internet, computer depreciation) can be claimed as business deductions. Net profits are taxed at your individual slab rate. Net losses can be offset against other business incomes and carried forward for up to 8 years.`,
         infographicURL: null
     },
     {
@@ -172,9 +164,7 @@ FIIs (or FPIs - Foreign Portfolio Investors) are institutional investment pools 
 ## Global Interconnection Factors
 - **US Federal Reserve Policies:** When the US Fed raises interest rates, foreign investors often pull capital out of emerging markets like India to invest in safer US Treasury bonds yielding higher interest.
 - **Crude Oil Prices:** India imports over 80% of its crude oil requirements. Rising oil prices increase inflation and trade deficits, which can negatively impact Indian stock prices.
-- **Global Index Correlation:** Indian markets often show correlation with international benchmarks, such as the US S&P 500 or NASDAQ, during market opening hours.
-
-**Reading Time: 60 minutes**`,
+- **Global Index Correlation:** Indian markets often show correlation with international benchmarks, such as the US S&P 500 or NASDAQ, during market opening hours.`,
         infographicURL: null
     },
     {
@@ -193,9 +183,7 @@ Behavioral finance is the study of how psychological biases and emotional factor
 ## Overcoming Biases
 1. **Use Checklists:** Establish a structured, written set of rules for buying and selling to remove emotion from your decisions.
 2. **Keep an Investment Journal:** Record the reasons behind every trade to review your decision-making process objectively.
-3. **Accept Losses as a Cost of Business:** Implement strict stop-loss rules to automate capital preservation.
-
-**Reading Time: 60 minutes**`,
+3. **Accept Losses as a Cost of Business:** Implement strict stop-loss rules to automate capital preservation.`,
         infographicURL: null
     },
     {
@@ -215,9 +203,7 @@ A trading system is a structured, rule-based framework that defines how a trader
 - **Win Rate:** The percentage of trades that result in a profit.
 - **Risk-Reward (R:R) Ratio:** The average profit per winning trade relative to the average loss per losing trade. A system with a 40% win rate can be highly profitable if the R:R ratio is 1:2 or higher.
 - **Sharpe Ratio:** Measures the risk-adjusted return of a trading system.
-- **Drawdown:** The peak-to-trough decline in trading capital, indicating the risk of capital depletion during a losing streak.
-
-**Reading Time: 60 minutes**`,
+- **Drawdown:** The peak-to-trough decline in trading capital, indicating the risk of capital depletion during a losing streak.`,
         infographicURL: null
     }
 ];
