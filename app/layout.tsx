@@ -72,7 +72,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={cn(inter.variable, jetbrainsMono.variable, "dark relative")}>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <PHProvider>
-          <PostHogPageView />
+          {process.env.NEXT_PUBLIC_POSTHOG_KEY && <PostHogPageView />}
           <AuthProvider>
             <RespectReducedMotion>{children}</RespectReducedMotion>
           </AuthProvider>

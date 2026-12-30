@@ -33,6 +33,10 @@ Lessons are in `prisma/lessons-data.ts` and quizzes in `prisma/quiz-data.ts`. Ti
 
 A new challenge goes in `prisma/seed.ts`, with its rule in `lib/challenges.ts`.
 
+## Dependencies
+
+Dependabot opens one pull request a month for minor and patch updates. It skips major versions: check for those with `npm outdated`, read their migration notes, and upgrade packages that depend on each other together, such as `ai` with `@ai-sdk/google`.
+
 ## Releasing (maintainers)
 
 Update `version` in `package.json` and the changelog, merge to `main`, wait for CI to pass, then:

@@ -67,6 +67,32 @@ test("the AI Copilot needs a signed-in user and says when it isn't set up", asyn
   assert.equal((await chat(post(question, user.id))).status, 503);
 });
 
+test("the AI Copilot sends the chat and the portfolio to Gemini, but not the email address", async () => {
+  process.env.GOOGLE_GENERATIVE_AI_API_KEY = "test-key";
+  const sent: { url: string; body: string }[] = [];
+  const network = mock.method(globalThis, "fetch", async (url: unknown, init?: RequestInit) => {
+    sent.push({ url: String(url), body: String(init?.body) });
+    return Response.json({
+      candidates: [{ content: { role: "model", parts: [{ text: "Price divided by earnings." }] }, finishReason: "STOP" }],
+      usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2 },
+    });
+  });
+  try {
+    const user = await addUser({ virtualBalance: 54321 });
+    const res = await chat(post({ messages: [{ role: "user", content: "What is a P/E ratio?" }] }, user.id));
+    assert.deepEqual(await res.json(), { reply: "Price divided by earnings." });
+    assert.equal(sent.length, 1);
+    assert.match(sent[0].url, /generativelanguage\.googleapis\.com.*gemini-3\.8-flash:generateContent/);
+    assert.match(sent[0].body, /What is a P\/E ratio\?/);
+    assert.match(sent[0].body, /Dr\. Finance/);
+    assert.match(sent[0].body, /54321/);
+    assert.doesNotMatch(sent[0].body, /asha@gmail/);
+  } finally {
+    network.mock.restore();
+    delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  }
+});
+
 test("an unexpected error is logged, not described to the client", async () => {
   const log = mock.method(console, "error", () => {});
   const user = await addUser();
