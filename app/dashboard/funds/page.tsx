@@ -9,7 +9,7 @@ import { SIP_LIMITS, sipFutureValue } from "@/lib/sip";
 
 type Fund = { id: number; name: string; monthly: number; gross: number; fee: number };
 
-const COLOURS = ["rgb(var(--c1))", "rgb(var(--c2))", "rgb(var(--c3))", "rgb(var(--c2))"];
+const COLOURS = ["rgb(var(--c1))", "rgb(var(--c2))", "rgb(var(--c3))", "rgb(var(--c4))"];
 /** Yearly return left after the fee, in percent. */
 const net = (fund: Fund) => ((1 + fund.gross / 100) * (1 - fund.fee / 100) - 1) * 100;
 
