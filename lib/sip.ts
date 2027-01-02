@@ -11,6 +11,14 @@ export function sipFutureValue(monthly: number, months: number, annualReturnPerc
   return monthly * (((1 + i) ** months - 1) / i) * (1 + i);
 }
 
+/** A steady-return answer for a plan with money already saved, in today's rupees if `inflation` (in percent) is given. */
+export function smoothValue({ start, monthly, months, annualReturn, inflation = 0 }: {
+  start: number; monthly: number; months: number; annualReturn: number; inflation?: number;
+}): number {
+  const later = start * (1 + annualReturn / 1200) ** months + sipFutureValue(monthly, months, annualReturn);
+  return later / (1 + inflation / 100) ** (months / 12);
+}
+
 export function simulateSip(monthly: number, months: number, annualReturnPercent: number) {
   const series = Array.from({ length: months }, (_, index) => ({
     month: index + 1,

@@ -8,7 +8,7 @@ import { toast } from "@/hooks/use-toast";
 import { api, type SavedSip } from "@/lib/api";
 import { formatAxisINR, formatPercent, formatShortINR, formatWholeINR } from "@/lib/format";
 import { chanceOf, chanceWith, monthlyFor, PATHS, simulatePlan } from "@/lib/plan";
-import { SIP_LIMITS, sipFutureValue } from "@/lib/sip";
+import { SIP_LIMITS, smoothValue } from "@/lib/sip";
 
 const STYLES = [
   { value: "steady", label: "Steady", mean: 7.5, volatility: 5 },
@@ -129,7 +129,7 @@ export default function SipPage() {
             { label: "You pay in", value: formatShortINR(paid) },
             { label: "Middle growth", value: formatShortINR(out.p50[last] - paid) },
             { label: "Fees cost you", value: formatShortINR(Math.max(free - out.p50[last], 0)), note: "Against the same fund with no fee" },
-            { label: "Smooth-line answer", value: formatShortINR(sipFutureValue(p.monthly, p.years * 12, p.mean)), note: "Level payments, no fee, no ups and downs" },
+            { label: "Smooth-line answer", value: formatShortINR(smoothValue({ start: p.start, monthly: p.monthly, months: p.years * 12, annualReturn: p.mean, inflation: p.inflation })), note: "Level payments, no fee, no ups and downs" },
           ]} />
         </div>
       </div>
