@@ -7,6 +7,7 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 ### Fixed
 - SIP planner: with inflation counted, "You pay in" and "Middle growth" compared future rupees with today's rupees, so a growing plan could look like a loss. Both are now in today's rupees.
 - SIP planner: the "Smooth-line answer" left out money already saved and ignored inflation, so it could not be compared with the figures beside it.
+- Amounts just under a crore read "₹100 lakh", losses read "₹-3.1 lakh", and tiny changes read "−0.0%" or "+0.0%".
 
 ## 2.1.0 - 2026-12-30
 

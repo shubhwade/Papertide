@@ -13,22 +13,33 @@ export const formatLoss = (value: number) => (Math.round(value) ? "−" : "") + 
 /** ₹12.5 lakh, ₹3.2 crore. Amounts under a lakh stay in full. */
 export function formatShortINR(value: number): string {
   const size = Math.abs(value);
-  if (size < 1e5) return wholeRupees.format(value);
-  const [unit, name] = size < 1e7 ? [1e5, "lakh"] : [1e7, "crore"];
-  const amount = value / unit;
-  return `₹${amount.toLocaleString("en-IN", { maximumFractionDigits: Math.abs(amount) < 10 ? 2 : 1 })} ${name}`;
+  const sign = value < 0 ? "−" : "";
+  if (size < 1e5) return (Math.round(size) ? sign : "") + wholeRupees.format(size);
+  // From 99.95 lakh the rounded figure would read "100 lakh".
+  const [unit, name] = size < 99.95e5 ? [1e5, "lakh"] : [1e7, "crore"];
+  const amount = size / unit;
+  return `${sign}₹${amount.toLocaleString("en-IN", { maximumFractionDigits: amount < 10 ? 2 : 1 })} ${name}`;
 }
 
 /** ₹12.5L, ₹3.2Cr, for chart axes. */
-export const formatAxisINR = (value: number) =>
-  Math.abs(value) >= 1e7 ? `₹${+(value / 1e7).toFixed(2)}Cr` : Math.abs(value) >= 1e5 ? `₹${+(value / 1e5).toFixed(2)}L` : `₹${Math.round(value).toLocaleString("en-IN")}`;
+export function formatAxisINR(value: number): string {
+  const size = Math.abs(value);
+  const text = size >= 99.995e5 ? `${+(size / 1e7).toFixed(2)}Cr` : size >= 1e5 ? `${+(size / 1e5).toFixed(2)}L` : Math.round(size).toLocaleString("en-IN");
+  return `${value < 0 && text !== "0" ? "−" : ""}₹${text}`;
+}
 
 /** 0.1234 becomes 12.3% */
-export const formatPercent = (fraction: number, digits = 1) =>
-  `${(fraction * 100).toLocaleString("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace("-", "−")}%`;
+export function formatPercent(fraction: number, digits = 1): string {
+  const size = Math.abs(fraction * 100).toLocaleString("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  // A change too small to show is not a gain or a loss.
+  return `${fraction < 0 && /[1-9]/.test(size) ? "−" : ""}${size}%`;
+}
 
 /** The same with a plus sign for gains. */
-export const formatChange = (fraction: number, digits = 1) => (fraction > 0 ? "+" : "") + formatPercent(fraction, digits);
+export function formatChange(fraction: number, digits = 1): string {
+  const text = formatPercent(fraction, digits);
+  return fraction > 0 && /[1-9]/.test(text) ? `+${text}` : text;
+}
 
 const zone = { timeZone: "Asia/Kolkata" } as const;
 const dayMonth = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", ...zone });
