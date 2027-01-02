@@ -73,8 +73,10 @@ export type Lesson = {
   title: string;
   category: "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
   content: string;
-  completed?: boolean;
 };
+
+/** A lesson in the list: what it is about, without its text. */
+export type LessonSummary = Omit<Lesson, "content"> & { summary: string; minutes: number; completed: boolean };
 
 export type Challenge = {
   id: number;
@@ -152,7 +154,7 @@ export const api = {
     list: () => request<SavedSip[]>("/api/sip"),
   },
   lessons: {
-    list: (category?: string) => request<Lesson[]>(`/api/lessons${category ? `?category=${category}` : ""}`),
+    list: (category?: string) => request<LessonSummary[]>(`/api/lessons${category ? `?category=${category}` : ""}`),
     get: (id: number) => request<Lesson>(`/api/lessons/${id}`),
     complete: (id: number) => request<{ pointsEarned: number }>(`/api/lessons/${id}/complete`, {}),
   },

@@ -6,7 +6,6 @@ import { Check } from "lucide-react";
 import { Choice, Loading, PageHead, Problem, Section } from "@/components/app/parts";
 import { useApi } from "@/hooks/use-api";
 import { api, type Lesson } from "@/lib/api";
-import { lessonSummary, readingMinutes } from "@/lib/lesson";
 
 const LEVELS = [
   { value: "BEGINNER", label: "Beginner", note: "What you own when you own a share, and how to start." },
@@ -35,7 +34,7 @@ export default function LessonsPage() {
           <span className="text-[15px] text-brand">{done ? "Next" : "Start here"}</span>
           <span className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
             <span className="text-[1.7rem] font-semibold leading-tight tracking-[-0.035em] underline-offset-[6px] group-hover:underline sm:text-[2.1rem]">{next.title}</span>
-            <span className="text-soft">{readingMinutes(next.content)} min read</span>
+            <span className="text-soft">{next.minutes} min read</span>
           </span>
         </Link>
       )}
@@ -52,9 +51,9 @@ export default function LessonsPage() {
                 <li key={lesson.id}>
                   <Link href={`/dashboard/lessons/${lesson.id}`} className="group grid grid-cols-[1fr_auto] items-baseline gap-x-8 gap-y-1 border-t border-line py-4 transition-colors hover:bg-inset lg:grid-cols-[19rem_1fr_7rem]">
                     <span className="text-[17px] font-medium tracking-[-0.015em]">{lesson.title}</span>
-                    <span className="order-last col-span-2 line-clamp-2 text-[15px] leading-relaxed text-soft lg:order-none lg:col-span-1 lg:line-clamp-1">{lessonSummary(lesson.content)}</span>
+                    <span className="order-last col-span-2 line-clamp-2 text-[15px] leading-relaxed text-soft lg:order-none lg:col-span-1 lg:line-clamp-1">{lesson.summary}</span>
                     <span className="flex items-center justify-end gap-1.5 text-sm text-soft">
-                      {lesson.completed ? <><Check className="h-4 w-4 text-brand" aria-hidden /> Done</> : `${readingMinutes(lesson.content)} min`}
+                      {lesson.completed ? <><Check className="h-4 w-4 text-brand" aria-hidden /> Done</> : `${lesson.minutes} min`}
                     </span>
                   </Link>
                 </li>

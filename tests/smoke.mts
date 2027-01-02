@@ -92,7 +92,9 @@ await step("a quiz pays once, even when submitted several times at once", async 
 });
 
 await step("a lesson pays once", async () => {
-  const [{ id }] = (await call("/api/lessons", { token })).json();
+  const [{ id, summary, minutes, content }] = (await call("/api/lessons", { token })).json();
+  assert.ok(summary && minutes >= 1 && content === undefined);
+  assert.ok((await call(`/api/lessons/${id}`)).json().content);
   const before = await points();
   await Promise.all(Array.from({ length: 5 }, () => call(`/api/lessons/${id}/complete`, { token, body: {} })));
   assert.equal((await points()) - before, 10);

@@ -9,6 +9,9 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 - SIP planner: the "Smooth-line answer" left out money already saved and ignored inflation, so it could not be compared with the figures beside it.
 - Amounts just under a crore read "₹100 lakh", losses read "₹-3.1 lakh", and tiny changes read "−0.0%" or "+0.0%".
 
+### Changed
+- The lesson list sends a summary and reading time instead of the full text of all 30 lessons, 9 KB instead of 52 KB. It loads on the Lessons page and with every lesson. `GET /api/lessons` therefore no longer has `content`; `GET /api/lessons/<id>` still does.
+
 ## 2.1.0 - 2026-12-30
 
 ### Added

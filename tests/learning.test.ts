@@ -2,6 +2,7 @@ import { addUser, db, get, post, resetDb } from "./support/fake-db";
 import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { POST as completeLesson } from "@/app/api/lessons/[id]/complete/route";
+import { GET as listLessons } from "@/app/api/lessons/route";
 import { GET as getQuiz } from "@/app/api/quiz/route";
 import { POST as submitQuiz } from "@/app/api/quiz/submit/route";
 
@@ -77,6 +78,16 @@ test("quizzes need a signed-in user, an existing quiz and valid answers", async 
   assert.equal((await submitQuiz(post({ quizId: quiz.id, answers: {} }))).status, 401);
   assert.equal((await submitQuiz(post({ quizId: 99, answers: {} }, user.id))).status, 404);
   assert.equal((await submitQuiz(post({ quizId: quiz.id }, user.id))).status, 400);
+});
+
+test("the lesson list describes each lesson without sending its text", async () => {
+  const user = await addUser();
+  const words = Array(400).fill("word").join(" ");
+  const lesson = await db.lesson.create({ data: { title: "Risk", category: "BEGINNER", content: `# Risk\n\nWhat you *could* lose.\n\n${words}` } });
+  await db.completedLesson.create({ data: { userId: user.id, lessonId: lesson.id } });
+  assert.deepEqual(await (await listLessons(get("/api/lessons", user.id))).json(), [
+    { id: lesson.id, title: "Risk", category: "BEGINNER", summary: "What you could lose.", minutes: 2, completed: true },
+  ]);
 });
 
 test("completing a lesson twice pays its 10 points once", async () => {
