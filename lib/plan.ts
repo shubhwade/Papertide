@@ -21,6 +21,7 @@ export type Plan = {
 export type Outcomes = {
   /** One entry for the start and each year end. */
   years: number[];
+  /** Money paid in so far, including the opening amount. In today's rupees, like the results. */
   paid: number[];
   p10: number[];
   p25: number[];
@@ -104,8 +105,10 @@ export function simulatePlan(plan: Plan): Outcomes {
   const sorted = table.map((row) => row.sort());
   const paid = [plan.start];
   for (let year = 1; year <= years; year++) {
-    const count = Math.min(12, months - (year - 1) * 12);
-    paid.push(paid[year - 1] + plan.monthly * (1 + plan.stepUp) ** (year - 1) * count);
+    const first = (year - 1) * 12;
+    let worth = 0;
+    for (let m = first; m < Math.min(first + 12, months); m++) worth += deflate(m);
+    paid.push(paid[year - 1] + plan.monthly * (1 + plan.stepUp) ** (year - 1) * worth);
   }
   const band = (p: number) => sorted.map((row) => at(row, p));
   return {

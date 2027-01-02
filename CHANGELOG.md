@@ -2,6 +2,11 @@
 
 Notable changes, newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Fixed
+- SIP planner: with inflation counted, "You pay in" and "Middle growth" compared future rupees with today's rupees, so a growing plan could look like a loss. Both are now in today's rupees.
+
 ## 2.1.0 - 2026-12-30
 
 ### Added

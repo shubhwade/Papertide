@@ -71,6 +71,17 @@ test("share tax uses both rates, the exemption and the cess, and losses are not 
 
 const plan = { start: 0, monthly: 5000, stepUp: 0, years: 10, meanReturn: 0.12, volatility: 0, fee: 0, inflation: 0 };
 
+test("with inflation, the money paid in is counted in today's rupees like the results", () => {
+  const { paid } = simulatePlan({ ...plan, start: 10_000, years: 2, inflation: 0.06 });
+  let expected = 10_000;
+  for (let month = 0; month < 24; month++) expected += 5000 / 1.06 ** (month / 12);
+  assert.ok(Math.abs(paid[2] - expected) < 0.01, `${paid[2]} is not ${expected}`);
+  // Money that only keeps up with prices has not grown.
+  const flat = simulatePlan({ ...plan, years: 20, meanReturn: 0.06, inflation: 0.06 });
+  assert.ok(Math.abs(flat.p50[20] - flat.paid[20]) < 0.01);
+  assert.equal(simulatePlan({ ...plan, years: 2 }).paid[2], 120_000);
+});
+
 test("without ups and downs every simulated plan ends at the calculator's answer", () => {
   const outcomes = simulatePlan(plan);
   // The calculator adds 1% a month, and the planner grows 12% over a whole year.
