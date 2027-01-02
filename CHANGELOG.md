@@ -11,6 +11,7 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 
 ### Changed
 - The lesson list sends a summary and reading time instead of the full text of all 30 lessons, 9 KB instead of 52 KB. It loads on the Lessons page and with every lesson. `GET /api/lessons` therefore no longer has `content`; `GET /api/lessons/<id>` still does.
+- When the leaderboard's 30-second copy expires, visitors who arrive together share one database query instead of each running their own.
 
 ## 2.1.0 - 2026-12-30
 
