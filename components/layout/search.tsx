@@ -35,6 +35,10 @@ export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChan
     return found.sort((a, b) => Number(b.label.toLowerCase().startsWith(words)) - Number(a.label.toLowerCase().startsWith(words)));
   }, [query]);
 
+  useEffect(() => {
+    if (open) document.getElementById(`search-${index}`)?.scrollIntoView({ block: "nearest" });
+  }, [open, index]);
+
   const go = (href: string) => {
     onOpenChange(false);
     router.push(href);
@@ -67,14 +71,26 @@ export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         }}
         placeholder="Find a page or a stock"
         aria-label="Find a page or a stock"
+        role="combobox"
+        aria-expanded={results.length > 0}
+        aria-controls="search-results"
+        aria-autocomplete="list"
+        aria-activedescendant={results.length ? `search-${index}` : undefined}
         className="h-14 w-full border-b border-line bg-transparent px-5 text-[17px] outline-none placeholder:text-soft"
       />
-      <ul className="max-h-[52vh] overflow-y-auto py-2">
-        {results.length === 0 && <li className="px-5 py-6 text-soft">Nothing matches “{query}”.</li>}
+      <p role="status" className={results.length ? "sr-only" : "px-5 py-6 text-soft"}>
+        {results.length ? `${results.length} ${results.length === 1 ? "result" : "results"}` : `Nothing matches “${query}”.`}
+      </p>
+      <ul id="search-results" role="listbox" aria-label="Pages and stocks" className={cn("max-h-[52vh] overflow-y-auto py-2", !results.length && "hidden")}>
         {results.map((item, i) => (
-          <li key={item.href}>
+          <li key={item.href} role="presentation">
             <button
-              onMouseEnter={() => setIndex(i)}
+              id={`search-${i}`}
+              role="option"
+              aria-selected={i === index}
+              tabIndex={-1}
+              // Not onMouseEnter: that also fires when the list scrolls under a still pointer.
+              onMouseMove={() => setIndex(i)}
               onClick={() => go(item.href)}
               className={cn("flex w-full items-baseline justify-between gap-6 px-5 py-2.5 text-left", i === index && "bg-inset")}
             >
